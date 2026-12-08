@@ -22,5 +22,5 @@
     "Information leakage controls",
     "Research transparency"
   ],
-  "notes": "RELEASE CANDIDATE METADATA: v1.1.0 is not published yet. The previous v1.0.1 Zenodo record DOI 10.5281/zenodo.21761835 describes an August 2026 release, not this candidate. Assign a fresh version DOI only on actual Zenodo publication."
+  "notes": "This version extends the 2 August 2026 v1.0.1 Zenodo predecessor (10.5281/zenodo.21761835). The predecessor is a separate immutable archive. Original scientific negative results and source-access limitations remain documented. A version-specific DOI for this release is assigned by Zenodo upon publication."
 }
