@@ -1,0 +1,26 @@
+{
+  "title": "Bayesian Hypothesis Search (BHS): Scientific Research Software, Reproducible Benchmarks and Evidence Gates",
+  "upload_type": "software",
+  "description": "<p>Bayesian Hypothesis Search (BHS) is an experimental research software repository investigating Bayesian evidence updates, sequential candidate selection, computational-materials workflows, and reproducibility controls. This version documents substantially more work than the August 2026 v1.0.1 citation/provenance archive.</p><p><strong>Verified software scope:</strong> source-pinned retrospective development comparisons, posterior-update and open-loop search components, source-ingestion and experimental-information timing contracts, a synthetic two-predictive-model information-gain component, and independent audit reproductions through V12.20. All archived historical negative outcomes are retained.</p><p><strong>Critical scientific limitations:</strong> in a real physical-measurement retrospective development benchmark, the inherited v5 BHS statistical kernel portfolio performed worse on mean final simple regret than GP–ARD EI and RF–UCB under matched budgets. This comparison does not test the complete hypothesis-centric architecture. No independently validated full-BHS superiority, calibrated physical-mechanism likelihoods, prospective laboratory outcomes, or verified resource savings are claimed. The examined 2020/2024 source datasets have unresolved provenance, action-time access or missing-counterfactual limitations; new fair scored acquisition evaluation remains blocked.</p><p>The repository includes development-stage methods and scientific audit records, not a verified autonomous materials-discovery system. Cite the exact version and Git commit for reproducibility. Third-party experimental datasets are not redistributed under the software's MIT license.</p>",
+  "creators": [
+    {
+      "name": "Kısık, Büşra",
+      "affiliation": "Beykoz University"
+    }
+  ],
+  "version": "1.1.0",
+  "access_right": "open",
+  "license": "mit",
+  "keywords": [
+    "Bayesian hypothesis evaluation",
+    "Scientific research software",
+    "Sequential experimental design",
+    "Evidence provenance",
+    "Reproducible benchmarking",
+    "Bayesian inference",
+    "Materials research",
+    "Information leakage controls",
+    "Research transparency"
+  ],
+  "notes": "RELEASE CANDIDATE METADATA: v1.1.0 is not published yet. The previous v1.0.1 Zenodo record DOI 10.5281/zenodo.21761835 describes an August 2026 release, not this candidate. Assign a fresh version DOI only on actual Zenodo publication."
+}
