@@ -1,0 +1,74 @@
+name: BHS v1.1.0 Archive Candidate Metadata and Evidence Audit
+
+on:
+  push:
+    branches: [bhs-zenodo-v110-release-candidate]
+    paths:
+      - '.zenodo.json'
+      - 'research/BHS_V110_ZENODO_RELEASE_NOTES_DRAFT.md'
+      - '.github/workflows/bhs-zenodo-v110-archive-candidate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-candidate-no-publishing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pin new metadata and previous independent evidence
+        run: |
+          test "$(git rev-parse HEAD:.zenodo.json)" = 'af1cc428f79278a5a4b0eec782b9d8d6d00b2929'
+          test "$(git rev-parse HEAD:research/BHS_V110_ZENODO_RELEASE_NOTES_DRAFT.md)" = 'ae995f8dd0f7fdbb975f3e90a8961d545cd4d89f'
+          test "$(git rev-parse HEAD:CITATION.cff)" = 'ecea77d3035eb8578d8a2a6fa27f0cd2f4fa8938'
+          test "$(git rev-parse HEAD:LICENSE)" = '0581885ad5f323ae4fb7e2c331befb079006175f'
+          test "$(git rev-parse HEAD:research/BHS_V1220_FIRST_ADTS_DECISION_TIME_NO_GO.md)" = 'dcac9aa458708b4e3133fb0b0e8c9661338b8f36'
+          test "$(git rev-parse HEAD:research/BHS_V1218_FIRST_SYNTHETIC_HYPOTHESIS_RESULTS.md)" = '217b02ef744603dcda639140fcf99896f820fcfe'
+          test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
+      - name: Verify new metadata truth and no premature DOI claims
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path('.zenodo.json').read_text())
+          s=Path('research/BHS_V110_ZENODO_RELEASE_NOTES_DRAFT.md').read_text()
+          assert m['version']=='1.1.0'
+          assert m['upload_type']=='software'
+          assert m['license']=='mit'
+          assert m['creators'][0]['name']=='Kısık, Büşra'
+          assert m['access_right']=='open'
+          assert '10.5281/zenodo.21761835' in m['notes']
+          assert 'a fresh version DOI' in s
+          assert '9.368 J' in s and '7.363 J' in s and '8.983 J' in s
+          assert '0.4521222246251549' in s
+          assert '13,250' in s and '25,387' in s
+          assert 'Not Yet Published' not in m['title']
+          assert 'NO_GO' in Path('research/BHS_V1220_FIRST_ADTS_DECISION_TIME_NO_GO.md').read_text()
+          print('Zenodo candidate metadata consistent with honest archived research scope.')
+          PY
+      - name: Install exact audited developmental dependencies
+        run: |
+          python -m pip install numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2 pandas==2.2.3 pytest==8.3.4
+          python -m pip check
+      - name: Recheck inherited evidence gates with synthetic/retrospective results unaltered
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1220_campaign_decision_time_gate.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1219_trace_source_lineage_gate.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1218_dual_predictive_hypotheses.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1217_architecture_readiness.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_replicate_pool_v11.py' -v
+          python -m pytest -q tests/test_legacy_hypothesis.py tests/test_legacy_bayesian.py tests/test_legacy_search_planner.py
+      - name: No tags, releases, source outcome downloads or archive publication in this workflow
+        run: |
+          echo "DRAFT_ONLY. PUBLISHING_NOT_AUTHORIZED. DOI_FOR_NEW_VERSION_NOT_YET_ASSIGNED."
