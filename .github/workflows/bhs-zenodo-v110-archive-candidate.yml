@@ -49,7 +49,7 @@ jobs:
           assert m['creators'][0]['name']=='Kısık, Büşra'
           assert m['access_right']=='open'
           assert '10.5281/zenodo.21761835' in m['notes']
-          assert 'a fresh version DOI' in s
+          assert 'A distinct new Zenodo version DOI' in s
           assert '9.368 J' in s and '7.363 J' in s and '8.983 J' in s
           assert '0.4521222246251549' in s
           assert '13,250' in s and '25,387' in s
