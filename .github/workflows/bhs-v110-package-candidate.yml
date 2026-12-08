@@ -1,0 +1,134 @@
+name: BHS v1.1.0 Build Source Deposit Candidate
+
+on:
+  push:
+    branches: [bhs-zenodo-v110-release-candidate]
+    paths:
+      - '.github/workflows/bhs-v110-package-candidate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-reviewed-archive-without-publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build deterministic source archive from tracked files only
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import zipfile
+
+          sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert len(sha)==40
+          description=json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+          assert description["version"]=="1.1.0"
+          assert description["upload_type"]=="software"
+          assert description["license"]=="mit"
+          tracked=subprocess.check_output(["git","ls-files","-z"]).split(b"\x00")
+          paths=sorted(Path(x.decode("utf-8")) for x in tracked if x)
+          exclusions=("sample_data/","outputs/")
+          rejected_fragments=("id_rsa",".env","private_key","secrets.json","credentials.json")
+          include=[]
+          skipped=[]
+          for p in paths:
+              n=p.as_posix()
+              if n.startswith(exclusions):
+                  skipped.append(n)
+                  continue
+              if any(x in n.lower() for x in rejected_fragments):
+                  raise RuntimeError("POTENTIAL_PRIVATE_MATERIAL_IN_PACKAGE: "+n)
+              if not p.is_file() or p.is_symlink():
+                  raise RuntimeError("NONREGULAR_TRACKED_FILE: "+n)
+              include.append(p)
+          required=[".zenodo.json","CITATION.cff","LICENSE","README.md",
+                    "research/BHS_V110_ZENODO_RELEASE_NOTES_DRAFT.md",
+                    "research/BHS_V1220_FIRST_ADTS_DECISION_TIME_NO_GO.md",
+                    "research/BHS_REPLICATE_POOL_V11_RESULTS.md"]
+          for item in required:
+              assert item in [p.as_posix() for p in include],item
+          manifest={
+              "kind":"BHS_v1.1.0_unpublished_source_deposit_candidate",
+              "publication_state":"DRAFT_NOT_YET_PUBLISHED",
+              "source_repository":"https://github.com/busrakisik/inverse-materials-design",
+              "source_git_commit":sha,
+              "version_candidate":"1.1.0",
+              "predecessor_zenodo_doi":"10.5281/zenodo.21761835",
+              "new_version_doi":None,
+              "third_party_source_data_included":False,
+              "excluded_folders":["sample_data","outputs"],
+              "source_license":"MIT",
+              "research_scope":"developing_research_software_with_negative_results_preserved",
+              "scientific_performance_authorized":False,
+              "files":[{
+                  "path":p.as_posix(),
+                  "size":p.stat().st_size,
+                  "sha256":hashlib.sha256(p.read_bytes()).hexdigest(),
+              } for p in include],
+          }
+          assert sum(x["size"] for x in manifest["files"])<6000000
+          import io
+          destination=Path("dist")
+          destination.mkdir(exist_ok=True)
+          filename=f"BHS_v1.1.0_source_candidate_{sha[:12]}.zip"
+          out=destination/filename
+          m=json.dumps(manifest,ensure_ascii=False,indent=2,sort_keys=True).encode()+b"\n"
+          metadata=(
+              "BHS v1.1.0 — manual Zenodo New version deposit candidate\n"
+              f"Source Git commit: {sha}\n"
+              "Old immutable release DOI: 10.5281/zenodo.21761835\n"
+              "New release DOI: not yet assigned\n"
+              "Software license: MIT (NOT a license for external datasets)\n"
+              "Archive covers the candidate branch, not the historical v1.0.1 tag.\n"
+              "Upload through the existing Zenodo record's New version flow; do not\n"
+              "publish twice by also creating an automatic release in GitHub.\n"
+              "This is research prototype software. No independently demonstrated\n"
+              "full scientific hypothesis-search superiority or physical success.\n"
+          ).encode()
+          entries=[(p.as_posix(),p.read_bytes()) for p in include]
+          entries.extend([
+              ("SOURCE_PROVENANCE_MANIFEST.json",m),
+              ("ZENODO_MANUAL_DEPOSIT_NOTICE.txt",metadata),
+          ])
+          with zipfile.ZipFile(out,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+              for name,data in entries:
+                  zi=zipfile.ZipInfo(f"BHS-v1.1.0-rc/{name}",date_time=(2026,12,8,0,0,0))
+                  zi.compress_type=zipfile.ZIP_DEFLATED
+                  zi.external_attr=(0o100644)<<16
+                  z.writestr(zi,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+          with zipfile.ZipFile(out) as z:
+              assert z.testzip() is None
+              for entry in manifest["files"]:
+                  body=z.read("BHS-v1.1.0-rc/"+entry["path"])
+                  assert hashlib.sha256(body).hexdigest()==entry["sha256"]
+              assert len(z.namelist())==len(include)+2
+          digest=hashlib.sha256(out.read_bytes()).hexdigest()
+          (destination/(filename+".sha256")).write_text(digest+"  "+filename+"\n")
+          (destination/"DEPLOYMENT_MANIFEST.json").write_bytes(m)
+          print("SOURCE_COMMIT:",sha)
+          print("FILES_INCLUDED:",len(include),"FILES_EXCLUDED:",len(skipped))
+          print("SOURCE_ZIP:",filename)
+          print("SOURCE_ZIP_BYTES:",out.stat().st_size)
+          print("SOURCE_ZIP_SHA256:",digest)
+          print("NEW_ZENODO_DOI_ASSIGNED: false")
+          PY
+      - name: Retain unpublished archive and exact file digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v110-manual-zenodo-upload-candidate
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
