@@ -81,6 +81,26 @@ jobs:
               except UnicodeError:
                   print('ORIGINAL_SCHEMA_INSPECTION_FAILED_ENCODING',name,flush=True)
           PY
+      - name: Diagnose source CSV unnamed columns without exposing experiment values
+        run: |
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+          from collections import Counter
+          from scripts.bhs_v1224_b0_bristol_source_headers import FILENAMES
+          for name in FILENAMES:
+              with (Path('source_bytes')/name).open(encoding='utf-8-sig',newline='') as f:
+                  reader=csv.reader(f);heads=next(reader)
+                  first_blank=next((i for i,h in enumerate(heads) if not h.strip()),len(heads))
+                  width=Counter();unnamed_populated=0;n_rows=0
+                  for row in reader:
+                      width[len(row)]+=1;n_rows+=1
+                      unnamed_populated+=sum(bool(v.strip()) for v in row[first_blank:])
+                  print('UNNAMED_COLUMN_DIAGNOSTIC',name,'named_fields',first_blank,
+                        'trailing_unnamed_fields',len(heads)-first_blank,
+                        'row_count',n_rows,'row_width_counts',dict(width),
+                        'nonempty_values_in_unnamed_fields',unnamed_populated,flush=True)
+          PY
       - name: Verify actual headers, row counts and immutable source checksums only
         run: |
           python -m scripts.bhs_v1224_b0_bristol_source_headers \
