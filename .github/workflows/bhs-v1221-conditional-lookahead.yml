@@ -1,0 +1,85 @@
+name: BHS v12.21 Two-Step Observation-Contingent Decision
+
+on:
+  push:
+    branches: [bhs-v1221-observation-contingent-planning]
+    paths:
+      - 'research/BHS_V1221_TWO_STEP_CONDITIONAL_PROTOCOL.md'
+      - 'scripts/bhs_v1221_two_step_conditional_design.py'
+      - 'tests/test_bhs_v1221_two_step_conditional_design.py'
+      - '.github/workflows/bhs-v1221-conditional-lookahead.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-conditional-two-step-without-physical-oracle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prove protocol was frozen and inherited scientific negatives were untouched
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1221_TWO_STEP_CONDITIONAL_PROTOCOL.md)" = '4e308064327ddd3dc04581d448c3ece99a7f2320'
+          test "$(git rev-parse HEAD:scripts/bhs_v1221_two_step_conditional_design.py)" = 'b2eea8e2d39cc75c1d9244c2676aa03b9cb75863'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1221_two_step_conditional_design.py)" = 'e6825d1f4fb9e8bf28b0bb9db16860696cd9190a'
+          test "$(git rev-parse HEAD:scripts/bhs_v1218_dual_predictive_hypotheses.py)" = 'ea20f1e2564db6d97e94e3823508918196ed5f61'
+          test "$(git rev-parse HEAD:research/BHS_V1218_FIRST_SYNTHETIC_HYPOTHESIS_RESULTS.md)" = '217b02ef744603dcda639140fcf99896f820fcfe'
+          test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
+          test "$(git rev-parse HEAD:research/BHS_V1220_FIRST_ADTS_DECISION_TIME_NO_GO.md)" = 'dcac9aa458708b4e3133fb0b0e8c9661338b8f36'
+      - name: Install frozen numerical and test libraries
+        run: |
+          python -m pip install numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2 pandas==2.2.3 pytest==8.3.4
+          python -m pip check
+      - name: Test genuinely outcome-contingent planning under its assumed models
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1221_two_step_conditional_design.py' -v
+      - name: Check all inherited implementation gates and historical software contracts
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1220_campaign_decision_time_gate.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1219_trace_source_lineage_gate.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1218_dual_predictive_hypotheses.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1217_architecture_readiness.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_replicate_pool_v11.py' -v
+          python -m pytest -q tests/test_legacy_hypothesis.py tests/test_legacy_bayesian.py tests/test_legacy_search_planner.py
+      - name: First frozen entirely invented two-stage plan without outcomes
+        run: |
+          mkdir -p runs
+          python -m scripts.bhs_v1221_two_step_conditional_design --out runs/bhs_v1221_first_conditional_synthetic.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('runs/bhs_v1221_first_conditional_synthetic.json').read_text())
+          first=r['initial_two_step_plan']
+          assert first['previously_revealed_count']==0
+          assert len(first['candidate_scores'])==4
+          assert all(x['two_step_information_nats']+1e-8 >= x['best_fixed_second_two_step_information_nats'] for x in first['candidate_scores'].values())
+          assert all(abs(x['integration_weight_sum']-1)<1e-8 for x in first['candidate_scores'].values())
+          assert r['source_data_downloaded'] is False
+          assert r['independent_holdout_used'] is False
+          assert r['full_bhs_fair_comparison_ready'] is False
+          assert r['scored_validation_allowed'] is False
+          assert r['claim_of_superiority'] is False
+          assert r['laboratory_action_allowed'] is False
+          print('Source-free hypothetical conditional policy SUCCESS; no real physical performance.')
+          PY
+          sha256sum runs/bhs_v1221_first_conditional_synthetic.json
+      - name: Preserve first unchanged synthetic integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1221-first-conditional-two-step-synthetic
+          path: runs/bhs_v1221_first_conditional_synthetic.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
