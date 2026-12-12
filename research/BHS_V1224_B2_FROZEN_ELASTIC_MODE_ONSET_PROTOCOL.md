@@ -1,0 +1,31 @@
+# BHS V12.24 B2 — Frozen empirical threshold-order falsification protocol
+
+**12 December 2026. Exploratory protocol frozen AFTER viewing original experimental `Failure Mode` aggregate code histogram for 1,194 specimens but BEFORE reading any specimen-level numerical `Pcre (kN)`, `P(crl,crd)_s`, or `P(crl,crd)_b` values, predicting any mode, or computing any experimental screening score.** Not a blinded independent holdout. Preserve the prior source B0 and B1 first results.
+
+## Real-world mechanics question
+
+For author-reported *single* axial column buckling mechanisms, does the **smaller of two independently calculated elastic critical loads** correspond to the original physical failure type more often than not? Distinguish global member instability from sectional instability. This is a prespecified, falsifiable proxy, NOT a causally validated buckling mechanism predictor or complete BHS.
+
+Source: 1,194 authentic, ID-matched experimental CFS built-up steel columns from 50 literature sources, Aloko et al. Bristol V3 2025, DOI `10.5523/bris.2lplkqbj91rhq2fc3h85xv1cqy`. The original 46 named source fields include actual reported `Failure Mode`, separately computed author `Pcre (kN)` (global elastic onset) and `P(crl,crd)_s` (single-section-based **combined local OR distortional** elastic onset). The manual confirms finite strip method elastic buckling calculations are physically based on member sectional geometry, boundary assumptions and material input; **but per-experiment information availability before physical testing and material coupon calibration timing are not proven**. These author-calculated loads are treated as *retrospective mechanics inputs*, never policy decision-time features.
+
+## Two rival physically interpretable alternatives (binary only)
+
+- `H_GLOBAL_FIRST`: the global elastic buckling threshold is lower than sectional buckling threshold; anticipate source-reported pure `F` global failure.
+- `H_SECTIONAL_FIRST`: local OR distortional elastic buckling threshold is lower than global; anticipate source-reported pure `L` or `D` sectional failure. The combined `P(crl,crd)_s` field **cannot distinguish local from distortional**, so do not claim a three-way mechanism classification.
+- Neither: if numerical conditions invalid, practically tied within 2%, or physical source experiment has a mixed, hinge, torsional-interactive or unrecognized original mode, output `ABSTAIN`, not a fabricated single-failure label.
+
+**A priori original observed mode eligibility after independent aggregate labels already viewed**:
+- Source original `Failure Mode` raw exact strings `F` and `F ` (one trailing ASCII space) count as source `GLOBAL`. Expected 150 records from prior observed source histogram.
+- Raw `L`, `L `, `D` count as source `SECTIONAL`. Expected 325+30+93=448.
+- Every other original raw code including `L+F`, `L+D`, `D+F`, `Hinge`, `FT+D`, `L+D+F`, etc, remains `MIXED_OR_OUT_OF_SCOPE` and **retained in denominator of total source**. Expected 596 out-of-scope. Whitespace handling limited to the two explicitly observed trailing-space variants; no unknown category remapping permitted.
+- Do not use the three category *subset filenames* to determine physical truth, since the source manual says some mixed modes were reclassified based on predicted DSM values. Do not use `Failure Mode_S`, `Failure Mode_b`, `Ptest(kN)`, `Pt/PDSM_*` or fitted posttest values as inputs.
+
+**Frozen comparator mathematical rule**: for an eligible pure source label and positive finite author `Pcre` and `P(crl,crd)_s` in kN, define normalized onset gap `|Pcre−Psection|/max(Pcre,Psection)`. If gap <= **0.02** output `ABSTAIN_NEAR_EQUAL_ELASTIC_ONSET`. If `Pcre < Psection` output `H_GLOBAL_FIRST`; if `Psection < Pcre` output `H_SECTIONAL_FIRST`. If either value blank, text/unparseable, nonpositive or nonfinite, output `ABSTAIN_MISSING_OR_INVALID_MECHANICS`; count each. 2% is an engineering prespecified indifference region, NOT tuned to maximize classification; it is not a calibrated measurement error interval. Primary fixed-method screening has no optimization, prior fitting, learned parameters or access to mode at prediction stage.
+
+**Secondary prespecified physical implementation variant**: replace `P(crl,crd)_s` by author computed `P(crl,crd)_b` built-up-section estimate, leaving all other criteria fixed. Report both variants on their own admissible records, and on the exact paired intersection where both are valid, without choosing a winner after the result. If the `_b` field source semantics/units cannot be confirmed independently, mark the secondary variant ineligible and do not run it.
+
+**Mandatory output**: 1,194 total source experiments; 150 global and 448 sectional source physical mode labels; 596 mixed/other original modes (NOT deleted). For each variant: count eligible pure source cases; missing/invalid input abstentions, 2% near-tie abstentions, decided pairs and exact four-cell `(actual GLOBAL/SECTIONAL, predicted GLOBAL/SECTIONAL)` contingency table; exact decided coverage and raw correct/incorrect counts. Report per-class counts but **do not use these rates as evidence of a trained BHS model**. Compute no p-values, bootstrap, held-out confidence or superiority comparisons because 50 source studies are clustered, label coding is from compiled literature and all data have been viewed in aggregate; no independent prospective validation.
+
+**Interpretation**: If the lower-ideal-elastic-onset rule frequently disagrees with experimentally reported ultimate failure mechanisms, treat that as an honest negative physical model-adequacy result. If it agrees substantially, it is only exploratory support that simple elastic onset order captures part of the source labels; nonlinear postbuckling, imperfections, joint effects and mechanical boundary conditions remain unverified. Never call this a valid BHS/GP/RF benchmark. Good faith negative results and prior code freeze are nonnegotiable.
+
+Source file digests and B0 authentication must be independently reverified before any case values are processed; no raw specimen IDs, row-level physics or noncommercial source CSVs may be uploaded to public BHS branch/artifacts. The author source data license is noncommercial; software repository MIT does not replace it.

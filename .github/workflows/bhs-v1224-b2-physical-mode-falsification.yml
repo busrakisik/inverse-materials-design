@@ -1,0 +1,86 @@
+name: BHS V12.24 Frozen Elastic Buckling Onset Versus Real Failure Modes
+
+on:
+  push:
+    branches: [bhs-v1224-experimental-buckling-modes-intake]
+    paths:
+      - 'research/BHS_V1224_B2_FROZEN_ELASTIC_MODE_ONSET_PROTOCOL.md'
+      - 'scripts/bhs_v1224_b2_elastic_onset_vs_experimental_modes.py'
+      - 'tests/test_bhs_v1224_b2_elastic_onset_vs_experimental_modes.py'
+      - '.github/workflows/bhs-v1224-b2-physical-mode-falsification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-elastic-mode-comparison-with-labeled-real-experiments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify pre-physical-load frozen protocol and authentic mode census
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1224_B2_FROZEN_ELASTIC_MODE_ONSET_PROTOCOL.md)" = 'c55a0aa1f93c13b0302ef334f12755ab13752846'
+          test "$(git rev-parse HEAD:scripts/bhs_v1224_b2_elastic_onset_vs_experimental_modes.py)" = 'f0ae05ae78c76d9ff398f3f6987bc84b8265abe5'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1224_b2_elastic_onset_vs_experimental_modes.py)" = 'a68a5f4df5fa50e3eb8ef54477473b1d3046f1c8'
+          test "$(git rev-parse HEAD:research/BHS_V1224_B1_FROZEN_ORIGINAL_FAILURE_MODE_AUDIT.md)" = 'e324ff47999d9f446a8867892f299aa9eef7d39e'
+      - name: Run frozen mechanics and source-admission unit checks on fake inputs
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b2_elastic_onset_vs_experimental_modes.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b1_original_failure_mode_census.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b0_bristol_source_headers.py' -v
+      - name: Fetch four source files and prove same original bytes
+        run: |
+          mkdir -p source_bytes runs
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 -o 'source_bytes/All Dataset.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/All%20Dataset.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 -o 'source_bytes/Local and Local_Global Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Local%20and%20Local_Global%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 -o 'source_bytes/Distortional Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Distortional%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 -o 'source_bytes/Global Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Global%20Buckling.csv'
+          test "$(sha256sum 'source_bytes/All Dataset.csv' | cut -d' ' -f1)" = '083ea0ee6493aadf05aa516b9f1ba5040492054cfd99f1eddcbd4350ee1a62bc'
+          test "$(sha256sum 'source_bytes/Local and Local_Global Buckling.csv' | cut -d' ' -f1)" = 'd7f7b537f85a93b9fbb9337dc1b22c29defe0ab94358ba1e0c57b659ac2114f8'
+          test "$(sha256sum 'source_bytes/Distortional Buckling.csv' | cut -d' ' -f1)" = '7272f7668355417ad7ef9ae79377016cbc29e84504f22106400f779ee7cedf6b'
+          test "$(sha256sum 'source_bytes/Global Buckling.csv' | cut -d' ' -f1)" = 'df1324e4b94d04d09bf4a57b858f7a01da964f61f2f724e3505dc6e4fbfe846f'
+          echo 'AUTHENTICATED_1194_COLUMN_STEEL_SOURCE_SAME_BYTES'
+      - name: First real physical elastic onset assumption falsification
+        run: |
+          python -m scripts.bhs_v1224_b2_elastic_onset_vs_experimental_modes \
+            --source-directory source_bytes \
+            --out runs/bhs_v1224_b2_first_mechanics_threshold_vs_observed_mode.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('runs/bhs_v1224_b2_first_mechanics_threshold_vs_observed_mode.json').read_text())
+          assert r['physically_tested_source_total']==1194
+          assert r['prespecified_raw_mode_evaluation_scope']=={
+             'GLOBAL':150,'SECTIONAL':448,'MIXED_OR_UNRESOLVED':596}
+          for v in r['author_elastic_critical_onset_screening_variants'].values():
+              assert v['decided']+sum(v['abstained'].values())==598
+              assert v['correct_decided']+v['incorrect_decided']==v['decided']
+          assert r['source_mechanics_computations_proven_available_before_original_tests'] is False
+          assert r['scored_bhs_policy_comparison_allowed'] is False
+          assert r['independent_holdout_used'] is False
+          assert r['claim_of_superiority'] is False
+          assert r['individual_source_rows_redistributed'] is False
+          print('FIRST_REAL_EXPERIMENT_ELASTIC_MODE_HEURISTIC_CENSUS_DONE; NOT_A_BHS_WIN')
+          print('PRIMARY_AND_SECONDARY_EXPLORATORY_SCREEN',
+                r['author_elastic_critical_onset_screening_variants'])
+          PY
+          sha256sum runs/bhs_v1224_b2_first_mechanics_threshold_vs_observed_mode.json
+      - name: Archive only derived anonymous aggregate negative or positive outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1224-b2-frozen-real-buckling-onset-falsification
+          path: runs/bhs_v1224_b2_first_mechanics_threshold_vs_observed_mode.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0

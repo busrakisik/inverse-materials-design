@@ -1,0 +1,95 @@
+name: BHS V12.24 Original Experimental Failure Modes, Not DSM Labels
+
+on:
+  push:
+    branches: [bhs-v1224-experimental-buckling-modes-intake]
+    paths:
+      - 'research/BHS_V1224_B1_FROZEN_ORIGINAL_FAILURE_MODE_AUDIT.md'
+      - 'scripts/bhs_v1224_b1_original_failure_mode_census.py'
+      - 'tests/test_bhs_v1224_b1_original_failure_mode_census.py'
+      - '.github/workflows/bhs-v1224-b1-observed-mode-census.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  author-reported-failure-modes-source-grounded-no-training:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pin both pre-source and post-schema pre-label protocols
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1224_B0_PRE_SOURCE_EXPERIMENTAL_MODE_PROTOCOL.md)" = 'b7e047422a913f760a40f252542d9c41c6630bcf'
+          test "$(git rev-parse HEAD:research/BHS_V1224_B0_SOURCE_EXPORT_SCHEMA_ADDENDUM.md)" = '67b6b04e643dfe3d1367bb927bb13d6908286c5a'
+          test "$(git rev-parse HEAD:research/BHS_V1224_B1_FROZEN_ORIGINAL_FAILURE_MODE_AUDIT.md)" = 'e324ff47999d9f446a8867892f299aa9eef7d39e'
+          test "$(git rev-parse HEAD:scripts/bhs_v1224_b1_original_failure_mode_census.py)" = '10ecb4789f6cf5368730a92f7d465b3f7f37afa3'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1224_b1_original_failure_mode_census.py)" = 'fc0ee037a0b2be5e109ed623370d1c5786b5dc01'
+          test "$(git rev-parse HEAD:scripts/bhs_v1224_b0_bristol_source_headers.py)" = 'ab9b37cce69d107db9c905bb8e3e1de23c3dabab'
+      - name: Adversarially test no leakage from computed failure-mode fields
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b1_original_failure_mode_census.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b0_bristol_source_headers.py' -v
+      - name: Reacquire exactly identified university source without publishing raw bytes
+        run: |
+          mkdir -p source_bytes runs
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 \
+            -o 'source_bytes/All Dataset.csv' \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/All%20Dataset.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 \
+            -o 'source_bytes/Local and Local_Global Buckling.csv' \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Local%20and%20Local_Global%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 \
+            -o 'source_bytes/Distortional Buckling.csv' \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Distortional%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 \
+            -o 'source_bytes/Global Buckling.csv' \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Global%20Buckling.csv'
+          test "$(sha256sum 'source_bytes/All Dataset.csv' | cut -d' ' -f1)" = '083ea0ee6493aadf05aa516b9f1ba5040492054cfd99f1eddcbd4350ee1a62bc'
+          test "$(sha256sum 'source_bytes/Local and Local_Global Buckling.csv' | cut -d' ' -f1)" = 'd7f7b537f85a93b9fbb9337dc1b22c29defe0ab94358ba1e0c57b659ac2114f8'
+          test "$(sha256sum 'source_bytes/Distortional Buckling.csv' | cut -d' ' -f1)" = '7272f7668355417ad7ef9ae79377016cbc29e84504f22106400f779ee7cedf6b'
+          test "$(sha256sum 'source_bytes/Global Buckling.csv' | cut -d' ' -f1)" = 'df1324e4b94d04d09bf4a57b858f7a01da964f61f2f724e3505dc6e4fbfe846f'
+          echo 'AUTHOR_ORIGINAL_EXPERIMENTAL_DATA_SHA256_AUTHENTICATED'
+      - name: First original specimen failure-mode raw code census
+        run: |
+          python -m scripts.bhs_v1224_b1_original_failure_mode_census \
+            --source-directory source_bytes \
+            --out runs/bhs_v1224_b1_first_original_reported_physical_failure_modes.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('runs/bhs_v1224_b1_first_original_reported_physical_failure_modes.json')
+          r=json.loads(p.read_text())
+          assert r['unique_source_experiments']==1194
+          assert sum(r['original_experimental_Failure_Mode_raw_codes'].values())==1194
+          assert sum(r['separate_technical_Failure_Mode_S_raw_codes'].values())==1194
+          assert sum(r['separate_technical_Failure_Mode_b_raw_codes'].values())==1194
+          assert r['mixed_original_modes_retained_not_forced_into_pure_classes'] is True
+          assert r['manual_notes_DSM_predicted_reassignment_of_interactions'] is True
+          assert r['subgroup_files_used_as_raw_failure_mode_truth'] is False
+          assert r['independently_revalidated_modes_from_source_photographs'] is False
+          assert r['mode_causal_predictions_fitted_or_evaluated'] is False
+          assert r['scored_validation_allowed'] is False
+          print('AUTHENTICATED_ORIGINAL_EXPERIMENT_MODE_CENSUS; NO_MODEL_SUPERIORITY')
+          print('RAW_OBSERVED_MODE_CODE_COUNTS',r['original_experimental_Failure_Mode_raw_codes'])
+          print('RAW_SUBGROUP_VS_ORIGINAL_EXPERIMENTAL_MODE',r['source_file_subgroup_vs_original_reported_Failure_Mode'])
+          PY
+          sha256sum runs/bhs_v1224_b1_first_original_reported_physical_failure_modes.json
+      - name: Preserve only aggregate class evidence, not licensed original experiment rows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1224-b1-original-observed-mode-code-counts
+          path: runs/bhs_v1224_b1_first_original_reported_physical_failure_modes.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
