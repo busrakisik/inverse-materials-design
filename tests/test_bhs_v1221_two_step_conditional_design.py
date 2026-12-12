@@ -39,6 +39,30 @@ class ConditionalTwoStepTests(unittest.TestCase):
             self.assertTrue(math.isfinite(e["two_step_information_nats"]))
             self.assertGreaterEqual(e["two_step_information_nats"],0)
 
+    def test_first_run_near_tie_does_not_force_a_spurious_policy_change(self):
+        result=self.first
+        a=result["candidate_scores"]["twist"]["two_step_information_nats"]
+        b=result["candidate_scores"]["other"]["two_step_information_nats"]
+        self.assertGreater(abs(a-b),0)
+        self.assertLess(abs(a-b),planner.FIRST_ACTION_ABSOLUTE_TIE_NATS)
+        # Highest raw float is 'other'; stable tie chooses alphabetic 'twist'.
+        self.assertEqual(result["first_selected_candidate_id"],"twist")
+        self.assertEqual(result["greedy_first_candidate_id"],"twist")
+        self.assertTrue(result["post_first_result_numerical_stability_amendment"])
+
+    def test_stable_tie_rule_selects_lexical_near_max(self):
+        tol=planner.FIRST_ACTION_ABSOLUTE_TIE_NATS
+        self.assertEqual(planner._first_action_numerically_stable({
+            "z":1.0,"a":1.0-0.25*tol}),"a")
+        self.assertEqual(planner._first_action_numerically_stable({
+            "z":1.0,"a":1.0-2.0*tol}),"z")
+
+    def test_stable_tie_rejects_nonfinite_scores(self):
+        for d in ({},{"a":float("nan")},{"z":float("inf")}):
+            with self.subTest(scores=d):
+                with self.assertRaises(planner.PlanningContractError):
+                    planner._first_action_numerically_stable(d)
+
     def test_two_step_is_immediate_plus_conditional_expectation(self):
         for cid,e in self.first["candidate_scores"].items():
             with self.subTest(candidate=cid):
