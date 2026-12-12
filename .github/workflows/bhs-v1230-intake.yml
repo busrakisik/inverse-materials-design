@@ -1,0 +1,30 @@
+name: V12.30 Original Record Intake
+on:
+  push:
+    branches: [bhs-v1230-physical-record-intake]
+    paths:
+      - 'scripts/bhs_v1230_source_intake.py'
+      - 'tests/test_bhs_v1230_source_intake.py'
+      - '.github/workflows/bhs-v1230-intake.yml'
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install openpyxl==3.1.5
+      - run: python -m unittest discover -s tests -p 'test_bhs_v1230_source_intake.py' -v
+      - run: python -m scripts.bhs_v1230_source_intake --out runs/v1230_source_structure.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v1230-source-structure
+          path: runs/v1230_source_structure.json
+          if-no-files-found: warn
