@@ -27,7 +27,7 @@ def read_bounded(url, limit):
 
 
 def inventory(obj):
-    if obj.get("id") != 24560773 or obj.get("version") != 1 or obj.get("doi") != DOI:
+    if obj.get("id") != 24560773 or obj.get("version") != 1 or obj.get("doi") not in (DOI, "10.6084/m9.figshare.24560773"):
         raise ValueError("Source version mismatch")
     license_info = obj.get("license") or {}
     if license_info.get("value") != "CC BY 4.0":
@@ -88,11 +88,16 @@ def main():
             "status":"SOURCE_INVENTORY_UNVERIFIED","files":[],
             "physical_measurements_inspected":False,"physical_calibration_allowed":False}
     try:
-        records=inventory(json.loads(read_bounded(URI,2*1024*1024)))
+        obj=json.loads(read_bounded(URI,2*1024*1024))
+        report["observed_identity"]={k:obj.get(k) for k in ("id","version","doi","license")}
+        report["listed_file_count"]=len(obj.get("files") or [])
+        records=inventory(obj)
         report["status"]="VERSIONED_INVENTORY_VERIFIED"
         report["files"]=acquire(records)
     except Exception as exc:
         report["error_class"]=type(exc).__name__
+        if isinstance(exc, ValueError) and str(exc) in {"Source version mismatch","Source licence mismatch","Empty source inventory","Invalid file identity","Publisher checksum missing"}:
+            report["failure_reason"]=str(exc)
     args.out.parent.mkdir(parents=True,exist_ok=True)
     args.out.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     print(json.dumps(report,indent=2,sort_keys=True))
