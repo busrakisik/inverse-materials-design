@@ -1,0 +1,21 @@
+name: V12.33 Source Signal Header Audit
+on:
+  push:
+    branches: [bhs-v1233-physical-signal-audit]
+    paths:
+      - 'scripts/bhs_v1233_header_audit.py'
+      - '.github/workflows/bhs-v1233-headers.yml'
+permissions:
+  contents: read
+jobs:
+  headers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m scripts.bhs_v1233_header_audit
