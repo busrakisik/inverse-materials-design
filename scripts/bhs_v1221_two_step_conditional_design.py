@@ -22,6 +22,7 @@ OUTCOME_QUADRATURE_POINTS = 6
 MIN_REMAINING = 2
 MAX_PUBLIC_CANDIDATES = 6
 INTEGRATION_TOL = 1e-8
+FIRST_ACTION_ABSOLUTE_TIE_NATS = 1e-12
 NO_GO = {
     **prior.NO_GO,
     "observation_contingent_two_step_software_implemented": True,
@@ -95,6 +96,20 @@ def _one_step_gain(base: np.ndarray, models: tuple, weights: dict) -> float:
     return max(0.0, float(value))
 
 
+def _first_action_numerically_stable(scores: dict[str, float]) -> str:
+    """Break an information-gain near tie by identifier, not numerical noise.
+
+    This explicitly post-first-run tolerance is documented in the original
+    negative-result audit. It does not alter Bayesian likelihoods or scores.
+    """
+    if not scores or any(not math.isfinite(x) for x in scores.values()):
+        raise PlanningContractError("INVALID_FIRST_ACTION_INFORMATION_SCORES")
+    highest = max(scores.values())
+    close = [cid for cid, score in scores.items()
+             if highest - score <= FIRST_ACTION_ABSOLUTE_TIE_NATS]
+    return min(close)
+
+
 def plan_two_step(public: dict, observations: list | tuple = ()) -> dict:
     """Compute two-step expected model-ID information; do not reveal any real result.
 
@@ -164,10 +179,12 @@ def plan_two_step(public: dict, observations: list | tuple = ()) -> dict:
             "different_conditional_second_actions": len(set(
                 b["second_candidate_if_observed"] for b in branch_trace)) > 1,
         }
-    selected = min(remaining, key=lambda cid: (-scores[cid]["two_step_information_nats"], cid))
-    greedy = min(
-        remaining, key=lambda cid: (-scores[cid]["immediate_information_nats"], cid)
-    )
+    selected = _first_action_numerically_stable({
+        cid: scores[cid]["two_step_information_nats"] for cid in remaining
+    })
+    greedy = _first_action_numerically_stable({
+        cid: scores[cid]["immediate_information_nats"] for cid in remaining
+    })
     # This does not claim that the two-step and greedy actions must differ.
     # It only certifies software capability to condition second action on y.
     return {
@@ -180,6 +197,8 @@ def plan_two_step(public: dict, observations: list | tuple = ()) -> dict:
         "candidate_scores": scores,
         "numerical_quadrature_first_step_outcomes": OUTCOME_QUADRATURE_POINTS,
         "numerical_quadrature_second_step_information": prior.QUADRATURE_POINTS,
+        "first_action_numerical_tie_nats": FIRST_ACTION_ABSOLUTE_TIE_NATS,
+        "post_first_result_numerical_stability_amendment": True,
         "assumed_gaussian_predictive_may_generate_negative_toughness": True,
         "hypothetical_future_outcomes_not_independently_measured": True,
         "model_families_are_nested_statistical_regressions_not_physical_mechanisms": True,
