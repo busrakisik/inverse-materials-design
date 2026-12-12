@@ -1,0 +1,29 @@
+name: V12.33 Physical Signal Comparison
+on:
+  push:
+    branches: [bhs-v1233-physical-signal-audit]
+    paths:
+      - 'scripts/bhs_v1233_compare.py'
+      - 'tests/test_bhs_v1233_compare.py'
+      - '.github/workflows/bhs-v1233-compare.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4 scipy==1.13.1
+      - run: python -m unittest discover -s tests -p 'test_bhs_v1233_compare.py' -v
+      - run: python -m scripts.bhs_v1233_compare --out runs/v1233_comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v1233-physical-comparison
+          path: runs/v1233_comparison.json
+          if-no-files-found: error
