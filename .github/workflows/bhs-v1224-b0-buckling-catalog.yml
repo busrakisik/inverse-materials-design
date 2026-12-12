@@ -1,0 +1,88 @@
+name: BHS V12.24 Bristol Experimental Buckling Mode Source Headers
+
+on:
+  push:
+    branches: [bhs-v1224-experimental-buckling-modes-intake]
+    paths:
+      - 'research/BHS_V1224_B0_PRE_SOURCE_EXPERIMENTAL_MODE_PROTOCOL.md'
+      - 'scripts/bhs_v1224_b0_bristol_source_headers.py'
+      - 'tests/test_bhs_v1224_b0_bristol_source_headers.py'
+      - '.github/workflows/bhs-v1224-b0-buckling-catalog.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  author-experimental-record-source-only-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify protocol and frozen original no-go source
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1224_B0_PRE_SOURCE_EXPERIMENTAL_MODE_PROTOCOL.md)" = 'b7e047422a913f760a40f252542d9c41c6630bcf'
+          test "$(git rev-parse HEAD:scripts/bhs_v1224_b0_bristol_source_headers.py)" = '5e529c78f8b84c97a1e09e25fe9bf584e4813e68'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1224_b0_bristol_source_headers.py)" = '0ba7699e2319e8fc45ec80288aaa3464aacfaa12'
+          test "$(git rev-parse HEAD:research/BHS_V1222_FIRST_REAL_PHYSICAL_CURVES_AUDIT.md)" = '3110c32a08e879ac7322dfed0252aca872dad3bf'
+      - name: Test source intake on fabricated columns before reading real records
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b0_bristol_source_headers.py' -v
+      - name: Fetch only four publicly cited source table files from the university
+        run: |
+          mkdir -p source_bytes runs
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 \
+            --max-time 80 --max-filesize 12000000 \
+            --output 'source_bytes/All Dataset.csv' \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/All%20Dataset.csv'
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 \
+            --max-time 80 --max-filesize 12000000 \
+            --output 'source_bytes/Local and Local_Global Buckling.csv' \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Local%20and%20Local_Global%20Buckling.csv'
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 \
+            --max-time 80 --max-filesize 12000000 \
+            --output 'source_bytes/Distortional Buckling.csv' \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Distortional%20Buckling.csv'
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 \
+            --max-time 80 --max-filesize 12000000 \
+            --output 'source_bytes/Global Buckling.csv' \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Global%20Buckling.csv'
+          echo 'UNIVERSITY_ORIGINAL_TABLE_BYTES_DOWNLOADED; NO LABEL_CLASSIFICATION_PERFORMED'
+      - name: Verify actual headers, row counts and immutable source checksums only
+        run: |
+          python -m scripts.bhs_v1224_b0_bristol_source_headers \
+            --source-directory source_bytes \
+            --out runs/bhs_v1224_b0_first_source_column_and_row_inventory.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('runs/bhs_v1224_b0_first_source_column_and_row_inventory.json').read_text())
+          assert r['master_table_row_count']==1194
+          assert len(r['tables'])==4
+          assert r['observed_failure_mode_labels_counted'] is False
+          assert r['source_critical_load_feature_availability_verified'] is False
+          assert r['claim_of_superiority'] is False
+          assert r['source_original_experiment_rows_redistributed'] is False
+          print('SOURCE_B0_COMPLETE; DATA_LABEL_PROVENANCE_AND_PHYSICAL_MODE_VALIDATION_NEXT')
+          for t in r['tables']:
+              print('SOURCE_CSV_NAME',t['official_filename'],'ROW_COUNT',t['row_count'],
+                    'COLUMN_COUNT',t['column_count'],'HEADER',','.join(t['header']))
+          PY
+          sha256sum runs/bhs_v1224_b0_first_source_column_and_row_inventory.json
+      - name: Preserve scientific header provenance only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1224-b0-university-experiment-source-headers
+          path: runs/bhs_v1224_b0_first_source_column_and_row_inventory.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
