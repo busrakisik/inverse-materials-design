@@ -1,0 +1,77 @@
+name: BHS V12.26 Physical Mechanism and Preselection Evidence Reject Gate
+
+on:
+  push:
+    branches: [bhs-v1226-mechanism-predecision-evidence-gates]
+    paths:
+      - 'research/BHS_V1226_FIRST_ORIGINAL_PAPERS_PHYSICAL_TIMELINE_AUDIT.md'
+      - 'scripts/bhs_v1226_mechanism_preselection_fail_closed.py'
+      - 'tests/test_bhs_v1226_mechanism_preselection_fail_closed.py'
+      - '.github/workflows/bhs-v1226-physical-evidence-no-go.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  require-source-observed-mechanism-and-historical-choice-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Lock original paper evidence and independent source proof policy
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1226_FROZEN_PHYSICAL_MECHANISM_AND_PREDECISION_GATE.md)" = '5817a342034c8e96c2e43e842b520319a0778959'
+          test "$(git rev-parse HEAD:research/BHS_V1226_FIRST_ORIGINAL_PAPERS_PHYSICAL_TIMELINE_AUDIT.md)" = '723763a59e6f1591490876da87c931504c111af5'
+          test "$(git rev-parse HEAD:scripts/bhs_v1226_mechanism_preselection_fail_closed.py)" = '58fb5eb02ecc6b7ca03c65d3cd964a4dd491a0e7'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1226_mechanism_preselection_fail_closed.py)" = 'e543f6bd8001ec0f345decaa81fb4b510586dd30'
+      - name: Test source-knowledge and observation-time leakage rejection
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1226_mechanism_preselection_fail_closed.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1226_original_bibliography_source.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1225_b2_within_study_slenderness_overlap.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1225_b1_slenderness_fixture_physical_audit.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1225_study_grouped_mechanics_audit.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b2_elastic_onset_vs_experimental_modes.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b1_original_failure_mode_census.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b0_bristol_source_headers.py' -v
+      - name: Produce source-honest evidence admission status (no original cases)
+        run: |
+          mkdir -p runs
+          python -m scripts.bhs_v1226_mechanism_preselection_fail_closed \
+            --out runs/bhs_v1226_true_physical_and_preselection_source_gate.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('runs/bhs_v1226_true_physical_and_preselection_source_gate.json')
+          r=json.loads(p.read_text())
+          assert r['underlying_real_physical_experiments_exist'] is True
+          assert r['source_original_reported_failure_modes_exist'] is True
+          assert r['independent_per_specimen_mechanism_validation_completed'] is False
+          assert r['historical_preselection_availability_confirmed'] is False
+          assert r['eligible_actual_historical_policy_experiments']==0
+          assert r['full_bhs_gp_rf_policy_comparison_allowed'] is False
+          assert r['claim_of_physical_mechanism_discovery'] is False
+          assert all(not v['qualified_for_physical_bhs_policy_evaluation']
+                     for v in r['source_paper_gates'].values())
+          print('BOTH_REAL_SOURCE_STUDIES_PHYSICAL_MECHANISM_AND_PRESELECTION_NO_GO')
+          print('DOCUMENTARY_ORIGINAL_LAB_EXPERIMENTS_TRUE_BUT_PROSPECTIVE_CERTIFICATE_FALSE')
+          PY
+          sha256sum runs/bhs_v1226_true_physical_and_preselection_source_gate.json
+      - name: Retain only source-proof statuses and no physical specimen rows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1226-physical-and-preselection-no-go-evidence
+          path: runs/bhs_v1226_true_physical_and_preselection_source_gate.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
