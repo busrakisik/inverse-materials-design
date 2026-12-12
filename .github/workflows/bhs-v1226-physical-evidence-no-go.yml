@@ -31,7 +31,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD:research/BHS_V1226_FROZEN_PHYSICAL_MECHANISM_AND_PREDECISION_GATE.md)" = '5817a342034c8e96c2e43e842b520319a0778959'
           test "$(git rev-parse HEAD:research/BHS_V1226_FIRST_ORIGINAL_PAPERS_PHYSICAL_TIMELINE_AUDIT.md)" = '723763a59e6f1591490876da87c931504c111af5'
-          test "$(git rev-parse HEAD:scripts/bhs_v1226_mechanism_preselection_fail_closed.py)" = '58fb5eb02ecc6b7ca03c65d3cd964a4dd491a0e7'
+          test "$(git rev-parse HEAD:scripts/bhs_v1226_mechanism_preselection_fail_closed.py)" = 'df456a56e2757b5c610213eae17fdef7841bfec5'
           test "$(git rev-parse HEAD:tests/test_bhs_v1226_mechanism_preselection_fail_closed.py)" = 'e543f6bd8001ec0f345decaa81fb4b510586dd30'
       - name: Test source-knowledge and observation-time leakage rejection
         run: |
