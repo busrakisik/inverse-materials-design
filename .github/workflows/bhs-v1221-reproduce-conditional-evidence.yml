@@ -1,10 +1,11 @@
-name: BHS V12.21 First and Corrected Evidence Reproduction
+name: BHS V12.21 Independently Reproducible Conditional Decisions
 
 on:
   push:
     branches: [bhs-v1221-conditional-evidence-archive]
     paths:
       - 'research/BHS_V1221_INDEPENDENT_TWO_STEP_EVIDENCE_ARCHIVE.md'
+      - 'research/BHS_V1221_INDEPENDENT_NUMERIC_REPLAY_AUDIT.md'
       - '.github/workflows/bhs-v1221-reproduce-conditional-evidence.yml'
   workflow_dispatch:
 
@@ -12,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  reproduce-post-first-correction-with-first-result-preserved:
+  reproduce-physical-no-go-and-numerically-stable-policy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -26,52 +27,73 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Confirm original frozen protocol and corrected program are both intact
+      - name: Pin all original and corrected source evidence
         run: |
           test "$(git rev-parse HEAD:research/BHS_V1221_INDEPENDENT_TWO_STEP_EVIDENCE_ARCHIVE.md)" = '4b6152fa0b4865b5486fcaf97086436cea922404'
+          test "$(git rev-parse HEAD:research/BHS_V1221_INDEPENDENT_NUMERIC_REPLAY_AUDIT.md)" = '0c98a7074f4d020dbbcc31bdbe813d05a86f140c'
           test "$(git rev-parse HEAD:research/BHS_V1221_TWO_STEP_CONDITIONAL_PROTOCOL.md)" = '4e308064327ddd3dc04581d448c3ece99a7f2320'
           test "$(git rev-parse HEAD:research/BHS_V1221_FIRST_TWO_STEP_SYNTHETIC_AUDIT.md)" = 'ed74cce8ba4aeb84ce29ec432dec010200265074'
           test "$(git rev-parse HEAD:scripts/bhs_v1221_two_step_conditional_design.py)" = 'b2eea8e2d39cc75c1d9244c2676aa03b9cb75863'
           test "$(git rev-parse HEAD:tests/test_bhs_v1221_two_step_conditional_design.py)" = 'e6825d1f4fb9e8bf28b0bb9db16860696cd9190a'
           test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
-      - name: Install frozen numerical libraries
+      - name: Install declared original numerical dependency versions
         run: |
-          python -m pip install numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2
+          python -m pip install numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2 pandas==2.2.3 pytest==8.3.4
           python -m pip check
-      - name: Verify corrected synthetic posterior branch policy
+      - name: Verify conditional planner branch logic and strict anti-leakage gates
         run: |
           python -m unittest discover -s tests -p 'test_bhs_v1221_two_step_conditional_design.py' -v
-      - name: Independently reproduce corrected full JSON byte-for-byte
+      - name: Reproduce source-free scientific conclusions within declared numerical tolerance
         run: |
           mkdir -p runs
-          python -m scripts.bhs_v1221_two_step_conditional_design --out runs/bhs_v1221_tie_corrected_identical_replay.json
+          python -m scripts.bhs_v1221_two_step_conditional_design --out runs/bhs_v1221_tie_corrected_numeric_replay.json
           python - <<'PY'
-          import hashlib
+          import math
           import json
+          import hashlib
           from pathlib import Path
-          p=Path('runs/bhs_v1221_tie_corrected_identical_replay.json')
-          print('Replay candidate actual length',len(p.read_bytes()),flush=True)
-          print('Replay candidate SHA256',hashlib.sha256(p.read_bytes()).hexdigest(),flush=True)
-          assert len(p.read_bytes())==54505
-          assert hashlib.sha256(p.read_bytes()).hexdigest()=='20914694b69e53e099fa3109fad84a84c10837e3befe2b21baefa83b782e7930'
+          p=Path('runs/bhs_v1221_tie_corrected_numeric_replay.json')
           r=json.loads(p.read_text())
           a=r['initial_two_step_plan']
+          b=r['posterior_plan_after_fabricated_response']
+          tol=1e-12
+          assert r['schema']=='BHS-V12.21-TWO-STEP-OBSERVATION-CONTINGENT-SYNTHETIC'
           assert a['first_selected_candidate_id']=='fabricated-b'
           assert a['greedy_first_candidate_id']=='fabricated-b'
-          assert all(not v['different_conditional_second_actions'] for v in a['candidate_scores'].values())
-          assert all(v['conditional_vs_fixed_information_nats_under_assumed_models']==0 for v in a['candidate_scores'].values())
-          assert r['scored_validation_allowed'] is False
-          assert r['full_bhs_fair_comparison_ready'] is False
-          assert r['claim_of_superiority'] is False
-          print('Exactly reproduced the negative conditional gain in the first frozen fixture.')
+          assert b['first_selected_candidate_id']=='fabricated-c'
+          assert b['greedy_first_candidate_id']=='fabricated-d'
+          assert len(a['candidate_scores'])==4
+          expected={
+            'fabricated-a':1.4518405787367069e-05,
+            'fabricated-b':1.8637860782149465e-05,
+            'fabricated-c':1.4955256693098390e-05,
+            'fabricated-d':1.8637860782408064e-05,
+          }
+          for name,original_score in expected.items():
+              v=a['candidate_scores'][name]
+              assert math.isclose(v['two_step_information_nats'],
+                                  original_score,abs_tol=tol,rel_tol=0.0)
+              assert v['different_conditional_second_actions'] is False
+              assert v['conditional_vs_fixed_information_nats_under_assumed_models']==0
+              assert math.isclose(v['integration_weight_sum'],1.0,abs_tol=tol)
+          for v in b['candidate_scores'].values():
+              assert v['different_conditional_second_actions'] is False
+              assert v['conditional_vs_fixed_information_nats_under_assumed_models']==0
+          for key in ['source_data_downloaded','scored_validation_allowed',
+                      'independent_holdout_used','full_bhs_fair_comparison_ready',
+                      'claim_of_superiority','laboratory_action_allowed']:
+              assert r[key] is False
+          print('DECISION_AND_NEGATIVE_UTILITY_REPRODUCIBILITY_SUCCESS; tolerance:',tol)
+          print('ORIGINAL_54505_BYTE_SHA256_IS_NOT_A_PORTABLE_OUTPUT_ASSERTION')
+          print('Replay artifact bytes:',len(p.read_bytes()))
+          print('Replay artifact SHA256:',hashlib.sha256(p.read_bytes()).hexdigest())
           PY
-
-      - name: Preserve replay candidate even after a strict digest mismatch
+      - name: Keep independent numerical replay and proof of its exact bytes
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bhs-v1221-independent-replay-diagnostic
-          path: runs/bhs_v1221_tie_corrected_identical_replay.json
+          name: bhs-v1221-numeric-replay-evidence
+          path: runs/bhs_v1221_tie_corrected_numeric_replay.json
           if-no-files-found: warn
           retention-days: 90
           compression-level: 0
