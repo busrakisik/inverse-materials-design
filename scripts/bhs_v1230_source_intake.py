@@ -49,7 +49,7 @@ def _entries(obj):
     if isinstance(obj, list):
         return obj
     if isinstance(obj, dict):
-        for key in ("files", "results", "items", "data"):
+        for key in ("files", "folders", "results", "items", "data"):
             if isinstance(obj.get(key), list):
                 return obj[key]
     raise ValueError("Unrecognized repository listing")
@@ -69,6 +69,13 @@ def get_files():
         seen.add(folder)
         entries = _entries(json.loads(fetch(
             ROOT + "/files?folder_id=" + folder + "&version=1", 2*1024*1024)))
+        folders = _entries(json.loads(fetch(
+            ROOT + "/folders?parent_id=" + folder + "&version=1", 2*1024*1024)))
+        for entry in folders:
+            key = entry.get("id")
+            if not isinstance(key, str) or not key or not all(c.isalnum() or c in "-_" for c in key):
+                raise ValueError("Unexpected folder key")
+            queue.append(key)
         for entry in entries:
             name = entry.get("filename") or entry.get("name")
             if name in EXPECTED:
@@ -78,7 +85,7 @@ def get_files():
                 link = content.get("download_url") or entry.get("download_url")
                 if not link:
                     raise ValueError("No public workbook download link")
-                found[name] = link
+                found[name] = (link, content.get("sha256_hash"))
             elif entry.get("type") == "folder" or entry.get("is_folder") is True:
                 key = entry.get("id")
                 if not isinstance(key, str) or not key or not all(c.isalnum() or c in "-_" for c in key):
@@ -99,11 +106,17 @@ def main():
               "historical_prechoice_access_verified": False}
     try:
         files = get_files()
-        for name, url in sorted(files.items()):
-            result["workbooks"].append(inspect_workbook(name, fetch(url)))
+        for name, (url, expected_hash) in sorted(files.items()):
+            record = inspect_workbook(name, fetch(url))
+            if expected_hash and expected_hash.lower() != record["sha256"]:
+                raise ValueError("Publisher checksum mismatch")
+            record["publisher_checksum_matched"] = bool(expected_hash)
+            result["workbooks"].append(record)
         result["status"] = "WORKBOOK_STRUCTURE_VERIFIED"
     except Exception as exc:
         result["error_class"] = type(exc).__name__
+        if isinstance(exc, ValueError) and str(exc) in {"Unrecognized repository listing", "All three uniquely named workbooks not located", "Unexpected folder key", "No public workbook download link", "Publisher checksum mismatch", "Ambiguous workbook identity", "Documented experimental sheets missing"}:
+            result["failure_reason"] = str(exc)
         # No signed URLs, tokens, or remote response bodies are emitted.
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, sort_keys=True)+"\n")
