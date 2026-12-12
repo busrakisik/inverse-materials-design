@@ -10,8 +10,10 @@ import io
 
 URI = "https://api.figshare.com/v2/articles/24560773/versions/1"
 DOI = "10.6084/m9.figshare.24560773.v1"
-MAX_FILE = 32 * 1024 * 1024
-MAX_TOTAL = 64 * 1024 * 1024
+MAX_FILE = 70 * 1024 * 1024
+MAX_TOTAL = 72 * 1024 * 1024
+PINNED = {43144132: (1704848, 'f4bec776de2b54d861e515dd18f2a0f4'),
+          43144126: (66702726, 'e64b1578cad03aff81fa4b9280d25a42')}
 
 
 def read_bounded(url, limit):
@@ -47,6 +49,8 @@ def inventory(obj, rights_verified=False):
         if not isinstance(md5,str) or len(md5) != 32 or any(c not in "0123456789abcdef" for c in md5.lower()):
             raise ValueError("Publisher checksum missing")
         records.append({"id":key,"name":f["name"],"size":size,"publisher_md5":md5.lower()})
+    if {r['id']: (r['size'], r['publisher_md5']) for r in records} != PINNED:
+        raise ValueError('Pinned file inventory mismatch')
     return sorted(records,key=lambda x:(x["size"],x["id"]))
 
 
