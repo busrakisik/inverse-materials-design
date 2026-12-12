@@ -190,8 +190,6 @@ def grouped_exploratory_diagnostic(rows: dict[str, tuple],
                 r["original_global_correct"]!=frozen["original_global_correct"] or
                 r["original_global_wrong"]!=frozen["original_global_wrong"]):
                 raise SourceGroupingContractError("IMMUTABLE_ORIGINAL_B2_RESULT_CHANGED")
-    totals={key:sum(b2.mapped_observed_mode(r[1])==key for r in group)
-            for key,group in []}  # no hidden training or label updates
     modes_per_group=[set(b2.mapped_observed_mode(r[1]) for r in group)
                      for group in by_study.values()]
     sizes=[len(grp) for grp in by_study.values()]
