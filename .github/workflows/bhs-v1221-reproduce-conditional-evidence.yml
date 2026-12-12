@@ -65,3 +65,13 @@ jobs:
           assert r['claim_of_superiority'] is False
           print('Exactly reproduced the negative conditional gain in the first frozen fixture.')
           PY
+
+      - name: Preserve replay candidate even after a strict digest mismatch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1221-independent-replay-diagnostic
+          path: runs/bhs_v1221_tie_corrected_identical_replay.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
