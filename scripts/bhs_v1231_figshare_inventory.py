@@ -26,11 +26,11 @@ def read_bounded(url, limit):
     return content
 
 
-def inventory(obj):
+def inventory(obj, rights_verified=False):
     if obj.get("id") != 24560773 or obj.get("version") != 1 or obj.get("doi") not in (DOI, "10.6084/m9.figshare.24560773"):
         raise ValueError("Source version mismatch")
     license_info = obj.get("license") or {}
-    if license_info.get("value") != "CC BY 4.0":
+    if license_info.get("value") != "CC BY 4.0" and not rights_verified:
         raise ValueError("Source licence mismatch")
     files = obj.get("files")
     if not isinstance(files, list) or not files:
@@ -91,7 +91,22 @@ def main():
         obj=json.loads(read_bounded(URI,2*1024*1024))
         report["observed_identity"]={k:obj.get(k) for k in ("id","version","doi","license")}
         report["listed_file_count"]=len(obj.get("files") or [])
-        records=inventory(obj)
+        rights_verified=False
+        if not (obj.get("license") or {}).get("value"):
+            # A missing version-endpoint licence must be checked against the exact DOI registry record.
+            try:
+                registry=json.loads(read_bounded("https://api.datacite.org/dois/"+DOI,2*1024*1024))
+                attrs=registry["data"]["attributes"]
+                rights=attrs.get("rightsList") or []
+                report["registry_rights"]=rights
+                rights_verified=(attrs.get("doi","").lower()==DOI and
+                    any((x.get("rightsUri") or "").rstrip("/").lower() in
+                        ("https://creativecommons.org/licenses/by/4.0","http://creativecommons.org/licenses/by/4.0")
+                        for x in rights))
+            except Exception as exc:
+                report["registry_error_class"]=type(exc).__name__
+        report["registry_version_rights_verified"]=rights_verified
+        records=inventory(obj,rights_verified)
         report["status"]="VERSIONED_INVENTORY_VERIFIED"
         report["files"]=acquire(records)
     except Exception as exc:
