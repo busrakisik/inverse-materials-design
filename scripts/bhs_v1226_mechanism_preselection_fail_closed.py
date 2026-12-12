@@ -7,6 +7,7 @@ the calculation existed before the original experiment was selected.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path
 
@@ -93,7 +94,16 @@ def source_feature_preselection_gate(feature:str,cert:dict|None)->dict:
     if cert.get("chronology_confirmed_by_independent_source",False) is not True:
         return {"admitted":False,"status":"NOT_PROVEN_PRESELECTION",
                 "why":"HISTORICAL_SOURCE_CHRONOLOGY_NOT_CHECKED"}
-    if cert["record_creation_timestamp"] >= cert["original_candidate_selection_timestamp"]:
+    try:
+        created=datetime.fromisoformat(cert["record_creation_timestamp"])
+        selected=datetime.fromisoformat(cert["original_candidate_selection_timestamp"])
+    except (TypeError,ValueError,OverflowError):
+        return {"admitted":False,"status":"NOT_PROVEN_PRESELECTION",
+                "why":"ORIGINAL_DATES_NOT_VALID_ISO_TIMESTAMPS"}
+    if created.tzinfo is None or selected.tzinfo is None:
+        return {"admitted":False,"status":"NOT_PROVEN_PRESELECTION",
+                "why":"SOURCE_TIMESTAMPS_LACK_EXPLICIT_TIME_ZONE"}
+    if created >= selected:
         return {"admitted":False,"status":"SOURCE_RECORD_POSTSELECTION",
                 "why":"NOT_STRICTLY_BEFORE_ORIGINAL_CANDIDATE_CHOICE"}
     return {"admitted":False,"status":"EXTERNAL_TIMELINE_REVIEW_REQUIRED",
