@@ -25,6 +25,7 @@ SECTIONAL_FIELDS={
 }
 REQUIRED_FIELDS=("Test_ID","Failure Mode",GLOBAL_FIELD,*SECTIONAL_FIELDS.values())
 TOTAL=b0.EXPECTED_TOTAL
+EXPECTED_RAW_MODE_COUNTS={"GLOBAL":150,"SECTIONAL":448,"MIXED_OR_UNRESOLVED":596}
 EXPLICIT_NOT_VALIDATED={
     "source_data_are_original_compiled_experiments":True,
     "score_is_simple_author_mechanics_threshold_screen":True,
@@ -147,7 +148,7 @@ def study_official_experiments(source_dir: Path) -> dict:
     if len(values)!=TOTAL:
         raise ElasticModeStudyError("SOURCE_COMPLETE_COUNT_MISMATCH")
     labels=Counter(mapped_observed_mode(x[0]) for x in values.values())
-    if labels["GLOBAL"]!=150 or labels["SECTIONAL"]!=448 or labels["MIXED_OR_UNRESOLVED"]!=596:
+    if dict(labels)!=EXPECTED_RAW_MODE_COUNTS:
         raise ElasticModeStudyError("PREDECLARED_SOURCE_RAW_LABEL_COUNTS_MISMATCH")
     primary=_evaluate(values,"single_section")
     secondary=_evaluate(values,"built_up_section")
