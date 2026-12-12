@@ -45,10 +45,20 @@ class ConditionalTwoStepTests(unittest.TestCase):
         b=result["candidate_scores"]["other"]["two_step_information_nats"]
         self.assertGreater(abs(a-b),0)
         self.assertLess(abs(a-b),planner.FIRST_ACTION_ABSOLUTE_TIE_NATS)
-        # Highest raw float is 'other'; stable tie chooses alphabetic 'twist'.
-        self.assertEqual(result["first_selected_candidate_id"],"twist")
+        # Raw maximum and selected action are now explicitly a numeric near tie.
+        # With this invented naming, 'other' precedes 'twist' lexicographically.
+        self.assertEqual(result["first_selected_candidate_id"],"other")
         self.assertEqual(result["greedy_first_candidate_id"],"twist")
         self.assertTrue(result["post_first_result_numerical_stability_amendment"])
+        original_fixture_names={
+            "fabricated-a":dict(self.pool["first"]),
+            "fabricated-b":dict(self.pool["twist"]),
+            "fabricated-c":dict(self.pool["reverse"]),
+            "fabricated-d":dict(self.pool["other"]),
+        }
+        repaired=planner.plan_two_step(original_fixture_names,())
+        self.assertEqual(repaired["first_selected_candidate_id"],"fabricated-b")
+        self.assertEqual(repaired["greedy_first_candidate_id"],"fabricated-b")
 
     def test_stable_tie_rule_selects_lexical_near_max(self):
         tol=planner.FIRST_ACTION_ABSOLUTE_TIE_NATS
