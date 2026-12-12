@@ -1,0 +1,74 @@
+name: BHS V12.26 Official Bristol Source Bibliography Admission
+
+on:
+  push:
+    branches: [bhs-v1226-mechanism-predecision-evidence-gates]
+    paths:
+      - 'research/BHS_V1226_FROZEN_PHYSICAL_MECHANISM_AND_PREDECISION_GATE.md'
+      - 'scripts/bhs_v1226_original_bibliography_source.py'
+      - 'tests/test_bhs_v1226_original_bibliography_source.py'
+      - '.github/workflows/bhs-v1226-original-bibliography.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  original-reference-only-admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Confirm protocol frozen before examining bibliography
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1226_FROZEN_PHYSICAL_MECHANISM_AND_PREDECISION_GATE.md)" = '5817a342034c8e96c2e43e842b520319a0778959'
+          test "$(git rev-parse HEAD:scripts/bhs_v1226_original_bibliography_source.py)" = '46e25f964ee9d94d62714836e9aaaa96b77090bc'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1226_original_bibliography_source.py)" = 'e25c25d09a571266cf683912b41abd70e4015455'
+      - name: Test strict bibliography-only parser with fabricated workbook
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1226_original_bibliography_source.py' -v
+      - name: Fetch official university workbook only, not third-party mirrors
+        run: |
+          mkdir -p source_bytes runs
+          curl --fail --location --silent --show-error --retry 2 --retry-delay 2 \
+            --connect-timeout 15 --max-time 100 --max-filesize 12000000 \
+            --output source_bytes/CFS_BCDatabase_V3.xlsx \
+            'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/CFS_BCDatabase_V3.xlsx'
+          test "$(stat -c '%s' source_bytes/CFS_BCDatabase_V3.xlsx)" -le 12000000
+          sha256sum source_bytes/CFS_BCDatabase_V3.xlsx
+      - name: Inspect ONLY original cited study bibliography and source workbook hash
+        run: |
+          python -m scripts.bhs_v1226_original_bibliography_source \
+            --workbook source_bytes/CFS_BCDatabase_V3.xlsx \
+            --out runs/bhs_v1226_source_bibliography_only.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('runs/bhs_v1226_source_bibliography_only.json').read_text())
+          assert r['source_specimen_experimental_sheets_examined'] is False
+          assert r['original_specimen_rows_redistributed'] is False
+          assert r['physical_failure_modes_verified_by_source_images'] is False
+          assert r['original_feature_chronology_verified'] is False
+          assert r['full_physical_bhs_ready'] is False
+          print('BIBLIOGRAPHY_SOURCE_SHEETS',r['sheet_names'])
+          print('BIBLIOGRAPHY_FIELDS_IN_FIRST_ROWS',
+                r['references_sheet_rows'][:12])
+          PY
+          sha256sum runs/bhs_v1226_source_bibliography_only.json
+      - name: Archive only source bibliography and non-claim flags, no specimen values
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1226-original-university-source-bibliography
+          path: runs/bhs_v1226_source_bibliography_only.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
