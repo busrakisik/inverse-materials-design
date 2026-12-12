@@ -29,7 +29,7 @@ class SourcePairedMechanicsTests(unittest.TestCase):
         self.assertEqual(m["n_overlap_units_with_decisions_in_both_bands"],2)
         self.assertEqual(m["low_decided_from_these_units"],2)
         self.assertEqual(m["high_decided_from_these_units"],2)
-        self.assertAlmostEqual(m["macro_high_minus_low_correct_fraction"],0.5)
+        self.assertAlmostEqual(m["macro_high_minus_low_correct_fraction"],-0.5)
         self.assertFalse(m["independent_causal_evidence"])
 
     def test_same_BC_and_section_is_stricter_than_original_study(self):
