@@ -1,0 +1,82 @@
+name: BHS V12.23 Official Imaged Buckling Source Inventory
+
+on:
+  push:
+    branches: [bhs-v1223-imaged-buckling-source-admission]
+    paths:
+      - 'research/BHS_V1223_IMAGED_LOCAL_GLOBAL_BUCKLING_SOURCE_PROTOCOL.md'
+      - 'scripts/bhs_v1223_official_supplement_source_manifest.py'
+      - 'tests/test_bhs_v1223_official_supplement_source_manifest.py'
+      - '.github/workflows/bhs-v1223-imaged-buckling-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-unmodified-source-without-inferring-mechanisms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify source protocol preceded this external archive download
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1223_IMAGED_LOCAL_GLOBAL_BUCKLING_SOURCE_PROTOCOL.md)" = '90d87d9b1107dad172c08eaf593796b527e56824'
+          test "$(git rev-parse HEAD:scripts/bhs_v1223_official_supplement_source_manifest.py)" = 'e46ad210cc7aa1174487339db419debf5250596b'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1223_official_supplement_source_manifest.py)" = '1e8595e5784a1e2b2b54c5c90c92671971070253'
+          test "$(git rev-parse HEAD:research/BHS_V1222_FIRST_REAL_PHYSICAL_CURVES_AUDIT.md)" = '3110c32a08e879ac7322dfed0252aca872dad3bf'
+      - name: Test strict source intake with entirely fabricated ZIP fixtures
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1223_official_supplement_source_manifest.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1222_physical_curve_source_gate.py' -v
+      - name: Download ONLY author-linked official file; never export copyrighted contents
+        run: |
+          mkdir -p runs source_bytes
+          curl --fail --location --silent --show-error \
+               --retry 2 --retry-delay 2 --connect-timeout 15 --max-time 85 \
+               --max-filesize 20000000 \
+               --output source_bytes/pgag272_supplementary_data.zip \
+               'https://knowledge.uchicago.edu/records/gcrgr-b6n12/files/pgag272_supplementary_data.zip?download=1'
+          test "$(stat -c '%s' source_bytes/pgag272_supplementary_data.zip)" -le 20000000
+          test "$(md5sum source_bytes/pgag272_supplementary_data.zip | cut -d' ' -f1)" = 'da629ec552a4bf8950a6d427b009cf7b'
+          echo 'OFFICIAL_PUBLIC_SOURCE_BYTES_AND_INSTITUTIONAL_MD5_VERIFIED'
+      - name: Create audit of filenames, formats and source member hashes ONLY
+        run: |
+          python -m scripts.bhs_v1223_official_supplement_source_manifest \
+              --zip source_bytes/pgag272_supplementary_data.zip \
+              --out runs/bhs_v1223_first_official_supplement_inventory.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('runs/bhs_v1223_first_official_supplement_inventory.json')
+          r=json.loads(p.read_text())
+          assert r['original_zip_md5_verified']=='da629ec552a4bf8950a6d427b009cf7b'
+          assert r['archive_source_bytes_authenticated'] is True
+          assert r['paired_force_and_imaging_verified'] is False
+          assert r['individual_experimental_mechanism_labeled'] is False
+          assert r['scored_validation_allowed'] is False
+          assert r['source_original_bytes_redistributed'] is False
+          assert 'original_image_frames' not in r
+          assert 'original_force_measurements' not in r
+          print('ORIGINAL_ARCHIVE_PROVENANCE_GO; PAIRED_PHYSICAL_MODE_VALIDATION_STILL_NOT_AUTHENTICATED')
+          for x in r['archive_members']:
+              print('INVENTORY_MEMBER',x['filename'],x['size_bytes'],x['extension'])
+          PY
+          sha256sum runs/bhs_v1223_first_official_supplement_inventory.json
+      - name: Preserve metadata only - no source image or original experimental bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1223-source-only-supplement-inventory
+          path: runs/bhs_v1223_first_official_supplement_inventory.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
