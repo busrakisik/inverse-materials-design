@@ -101,7 +101,8 @@ def main():
                 report["registry_rights"]=rights
                 rights_verified=(attrs.get("doi","").lower()==DOI and
                     any((x.get("rightsUri") or "").rstrip("/").lower() in
-                        ("https://creativecommons.org/licenses/by/4.0","http://creativecommons.org/licenses/by/4.0")
+                        ("https://creativecommons.org/licenses/by/4.0","http://creativecommons.org/licenses/by/4.0",
+                         "https://creativecommons.org/licenses/by/4.0/legalcode","http://creativecommons.org/licenses/by/4.0/legalcode")
                         for x in rights))
             except Exception as exc:
                 report["registry_error_class"]=type(exc).__name__
