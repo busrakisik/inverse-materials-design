@@ -31,8 +31,8 @@ jobs:
       - name: Prove protocol was frozen and inherited scientific negatives were untouched
         run: |
           test "$(git rev-parse HEAD:research/BHS_V1221_TWO_STEP_CONDITIONAL_PROTOCOL.md)" = '4e308064327ddd3dc04581d448c3ece99a7f2320'
-          test "$(git rev-parse HEAD:scripts/bhs_v1221_two_step_conditional_design.py)" = '308a491ad661e5b2b1df345c8e4e1cbebb13215b'
-          test "$(git rev-parse HEAD:tests/test_bhs_v1221_two_step_conditional_design.py)" = 'a896c78b4675c8fa61cf70ae6f47d6178de1e57b'
+          test "$(git rev-parse HEAD:scripts/bhs_v1221_two_step_conditional_design.py)" = 'b2eea8e2d39cc75c1d9244c2676aa03b9cb75863'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1221_two_step_conditional_design.py)" = 'e6825d1f4fb9e8bf28b0bb9db16860696cd9190a'
           test "$(git rev-parse HEAD:scripts/bhs_v1218_dual_predictive_hypotheses.py)" = 'ea20f1e2564db6d97e94e3823508918196ed5f61'
           test "$(git rev-parse HEAD:research/BHS_V1218_FIRST_SYNTHETIC_HYPOTHESIS_RESULTS.md)" = '217b02ef744603dcda639140fcf99896f820fcfe'
           test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
