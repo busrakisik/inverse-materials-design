@@ -30,8 +30,9 @@ jobs:
       - name: Verify protocol and frozen original no-go source
         run: |
           test "$(git rev-parse HEAD:research/BHS_V1224_B0_PRE_SOURCE_EXPERIMENTAL_MODE_PROTOCOL.md)" = 'b7e047422a913f760a40f252542d9c41c6630bcf'
-          test "$(git rev-parse HEAD:scripts/bhs_v1224_b0_bristol_source_headers.py)" = '5e529c78f8b84c97a1e09e25fe9bf584e4813e68'
-          test "$(git rev-parse HEAD:tests/test_bhs_v1224_b0_bristol_source_headers.py)" = '0ba7699e2319e8fc45ec80288aaa3464aacfaa12'
+          test "$(git rev-parse HEAD:scripts/bhs_v1224_b0_bristol_source_headers.py)" = 'ab9b37cce69d107db9c905bb8e3e1de23c3dabab'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1224_b0_bristol_source_headers.py)" = 'e46f16fbf4998f5d71f8efca63ba0b74b9195e41'
+          test "$(git rev-parse HEAD:research/BHS_V1224_B0_SOURCE_EXPORT_SCHEMA_ADDENDUM.md)" = '67b6b04e643dfe3d1367bb927bb13d6908286c5a'
           test "$(git rev-parse HEAD:research/BHS_V1222_FIRST_REAL_PHYSICAL_CURVES_AUDIT.md)" = '3110c32a08e879ac7322dfed0252aca872dad3bf'
       - name: Test source intake on fabricated columns before reading real records
         run: |
@@ -131,16 +132,19 @@ jobs:
           import json
           from pathlib import Path
           r=json.loads(Path('runs/bhs_v1224_b0_first_source_column_and_row_inventory.json').read_text())
-          assert r['master_table_row_count']==1194
+          assert r['master_table_physical_specimen_count']==1194
           assert len(r['tables'])==4
           assert r['observed_failure_mode_labels_counted'] is False
           assert r['source_critical_load_feature_availability_verified'] is False
           assert r['claim_of_superiority'] is False
+          assert r['source_master_all_empty_export_padding_rows']==1
+          assert r['subsets_are_disjoint_and_cover_entire_experiment_master_by_original_test_id'] is True
+          assert r['source_category_files_are_independent_physical_mode_labels'] is False
           assert r['source_original_experiment_rows_redistributed'] is False
           print('SOURCE_B0_COMPLETE; DATA_LABEL_PROVENANCE_AND_PHYSICAL_MODE_VALIDATION_NEXT')
           for t in r['tables']:
-              print('SOURCE_CSV_NAME',t['official_filename'],'ROW_COUNT',t['row_count'],
-                    'COLUMN_COUNT',t['column_count'],'HEADER',','.join(t['header']))
+              print('SOURCE_CSV_NAME',t['official_filename'],'PHYSICAL_SPECIMENS',t['physical_specimen_count'],
+                    'NAMED_COLUMNS',t['named_source_columns'],'HEADER',','.join(t['header_named_only']))
           PY
           sha256sum runs/bhs_v1224_b0_first_source_column_and_row_inventory.json
       - name: Preserve scientific header provenance only
