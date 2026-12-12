@@ -1,0 +1,65 @@
+name: BHS V12.21 First and Corrected Evidence Reproduction
+
+on:
+  push:
+    branches: [bhs-v1221-conditional-evidence-archive]
+    paths:
+      - 'research/BHS_V1221_INDEPENDENT_TWO_STEP_EVIDENCE_ARCHIVE.md'
+      - '.github/workflows/bhs-v1221-reproduce-conditional-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce-post-first-correction-with-first-result-preserved:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Confirm original frozen protocol and corrected program are both intact
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1221_INDEPENDENT_TWO_STEP_EVIDENCE_ARCHIVE.md)" = '4b6152fa0b4865b5486fcaf97086436cea922404'
+          test "$(git rev-parse HEAD:research/BHS_V1221_TWO_STEP_CONDITIONAL_PROTOCOL.md)" = '4e308064327ddd3dc04581d448c3ece99a7f2320'
+          test "$(git rev-parse HEAD:research/BHS_V1221_FIRST_TWO_STEP_SYNTHETIC_AUDIT.md)" = 'ed74cce8ba4aeb84ce29ec432dec010200265074'
+          test "$(git rev-parse HEAD:scripts/bhs_v1221_two_step_conditional_design.py)" = 'b2eea8e2d39cc75c1d9244c2676aa03b9cb75863'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1221_two_step_conditional_design.py)" = 'e6825d1f4fb9e8bf28b0bb9db16860696cd9190a'
+          test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
+      - name: Install frozen numerical libraries
+        run: |
+          python -m pip install numpy==1.26.4 scipy==1.13.1 scikit-learn==1.5.2
+          python -m pip check
+      - name: Verify corrected synthetic posterior branch policy
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1221_two_step_conditional_design.py' -v
+      - name: Independently reproduce corrected full JSON byte-for-byte
+        run: |
+          mkdir -p runs
+          python -m scripts.bhs_v1221_two_step_conditional_design --out runs/bhs_v1221_tie_corrected_identical_replay.json
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          p=Path('runs/bhs_v1221_tie_corrected_identical_replay.json')
+          assert len(p.read_bytes())==54505
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='20914694b69e53e099fa3109fad84a84c10837e3befe2b21baefa83b782e7930'
+          r=json.loads(p.read_text())
+          a=r['initial_two_step_plan']
+          assert a['first_selected_candidate_id']=='fabricated-b'
+          assert a['greedy_first_candidate_id']=='fabricated-b'
+          assert all(not v['different_conditional_second_actions'] for v in a['candidate_scores'].values())
+          assert all(v['conditional_vs_fixed_information_nats_under_assumed_models']==0 for v in a['candidate_scores'].values())
+          assert r['scored_validation_allowed'] is False
+          assert r['full_bhs_fair_comparison_ready'] is False
+          assert r['claim_of_superiority'] is False
+          print('Exactly reproduced the negative conditional gain in the first frozen fixture.')
+          PY
