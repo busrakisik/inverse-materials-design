@@ -101,6 +101,27 @@ jobs:
                         'row_count',n_rows,'row_width_counts',dict(width),
                         'nonempty_values_in_unnamed_fields',unnamed_populated,flush=True)
           PY
+      - name: Diagnose author-export blank rows and retain all meaningful physical records
+        run: |
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+          from collections import Counter
+          from scripts.bhs_v1224_b0_bristol_source_headers import FILENAMES
+          for name in FILENAMES:
+              with (Path('source_bytes')/name).open(encoding='utf-8-sig',newline='') as f:
+                  reader=csv.reader(f);header=next(reader)
+                  contents=Counter()
+                  records=0
+                  for line in reader:
+                      records+=1
+                      contents[sum(bool(v.strip()) for v in line[:46])]+=1
+                  print('PHYSICAL_SOURCE_ROW_UTILITY',name,'total_rows',records,
+                        'nonempty_named_cells_histogram',dict(sorted(contents.items())),
+                        flush=True)
+                  if name=='All Dataset.csv':
+                      print('SOURCE_NAMED_COLUMNS',header[:46],flush=True)
+          PY
       - name: Verify actual headers, row counts and immutable source checksums only
         run: |
           python -m scripts.bhs_v1224_b0_bristol_source_headers \
