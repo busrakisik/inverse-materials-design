@@ -1,0 +1,93 @@
+name: BHS V12.25 Original Source-Study Grouped Physical Diagnosis
+
+on:
+  push:
+    branches: [bhs-v1225-study-disjoint-physical-evidence]
+    paths:
+      - 'research/BHS_V1225_FROZEN_STUDY_PROVENANCE_AND_GROUPED_MECHANICS.md'
+      - 'scripts/bhs_v1225_study_grouped_mechanics_audit.py'
+      - 'tests/test_bhs_v1225_study_grouped_mechanics_audit.py'
+      - '.github/workflows/bhs-v1225-source-study-mechanics.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  original-source-groups-and-global-mode-errors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pin frozen pre-source group audit and historic physics no-go
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1225_FROZEN_STUDY_PROVENANCE_AND_GROUPED_MECHANICS.md)" = 'c7b01aea66b7894d40d334f01203558fb200bfb2'
+          test "$(git rev-parse HEAD:scripts/bhs_v1225_study_grouped_mechanics_audit.py)" = 'a82c2fe148cd082340920652c566278d5aed69da'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1225_study_grouped_mechanics_audit.py)" = '99a4dbe2d24c7717a41561e29a88a3d2bf2db250'
+          test "$(git rev-parse HEAD:research/BHS_V1224_FIRST_REAL_PHYSICAL_BUCKLING_MECHANISM_RESULTS.md)" = '778600b37d730b9bf6b1cafd4e304ff82e3dee24'
+          test "$(git rev-parse HEAD:research/BHS_V1224_INDEPENDENT_PHYSICAL_MODE_REPLAY_RESULTS.md)" = '2d53fdf6b4c96d9cc4962dac45cfece2ff733f12'
+          test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
+      - name: Test original-study parsing, fold nonleakage and physical sensitivity
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1225_study_grouped_mechanics_audit.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b2_elastic_onset_vs_experimental_modes.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b1_original_failure_mode_census.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1224_b0_bristol_source_headers.py' -v
+      - name: Retrieve exactly four original author data files without redistribution
+        run: |
+          mkdir -p source_bytes runs
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 -o 'source_bytes/All Dataset.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/All%20Dataset.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 -o 'source_bytes/Local and Local_Global Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Local%20and%20Local_Global%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 -o 'source_bytes/Distortional Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Distortional%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 80 --max-filesize 12000000 -o 'source_bytes/Global Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Global%20Buckling.csv'
+          test "$(sha256sum 'source_bytes/All Dataset.csv' | cut -d' ' -f1)" = '083ea0ee6493aadf05aa516b9f1ba5040492054cfd99f1eddcbd4350ee1a62bc'
+          test "$(sha256sum 'source_bytes/Local and Local_Global Buckling.csv' | cut -d' ' -f1)" = 'd7f7b537f85a93b9fbb9337dc1b22c29defe0ab94358ba1e0c57b659ac2114f8'
+          test "$(sha256sum 'source_bytes/Distortional Buckling.csv' | cut -d' ' -f1)" = '7272f7668355417ad7ef9ae79377016cbc29e84504f22106400f779ee7cedf6b'
+          test "$(sha256sum 'source_bytes/Global Buckling.csv' | cut -d' ' -f1)" = 'df1324e4b94d04d09bf4a57b858f7a01da964f61f2f724e3505dc6e4fbfe846f'
+          echo 'EXACT_AUTHENTIC_AUTHOR_SOURCE_BYTES_AND_PREVIOUS_NEGATIVES_PRESERVED'
+      - name: Inspect all 1194 authored study-prefix groups and freeze first group diagnosis
+        run: |
+          python -m scripts.bhs_v1225_study_grouped_mechanics_audit \
+            --source-directory source_bytes \
+            --out runs/bhs_v1225_first_study_grouped_physical_diagnostic.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('runs/bhs_v1225_first_study_grouped_physical_diagnostic.json')
+          r=json.loads(p.read_text())
+          assert r['original_source_specimen_count']==1194
+          assert r['verified_distinct_source_study_count']==50
+          assert sum(x['source_specimens'] for x in r['structural_source_disjoint_folds_for_future_untrained_work'])==1194
+          assert sum(x['distinct_source_articles'] for x in r['structural_source_disjoint_folds_for_future_untrained_work'])==50
+          assert r['original_reported_mode_scope']=={'GLOBAL':150,'SECTIONAL':448,'MIXED_OR_UNRESOLVED':596}
+          assert r['historical_elastic_onset_recomputed_without_retraining']['single_section']['original_global_wrong']==80
+          assert r['historical_elastic_onset_recomputed_without_retraining']['built_up_section']['original_global_wrong']==74
+          assert r['group_heldout_model_actually_trained'] is False
+          assert r['blind_external_physical_holdout_evaluated'] is False
+          assert r['claim_of_superiority'] is False
+          assert r['source_ids_and_specimen_level_data_redistributed'] is False
+          print('SOURCE_STUDY_GROUPED_ANALYSIS_SUCCESS; NO_CLAIM_OF_INDEPENDENT_VALIDATION')
+          print('ORIGINAL_STUDIES_AND_SIZES',r['verified_distinct_source_study_count'],
+                r['source_group_size_min'],r['source_group_size_median'],r['source_group_size_max'])
+          print('GLOBAL_MODE_SOURCE_HETEROGENEITY',
+                r['historical_elastic_onset_recomputed_without_retraining'])
+          print('FOLD_STRUCTURE',r['structural_source_disjoint_folds_for_future_untrained_work'])
+          PY
+          sha256sum runs/bhs_v1225_first_study_grouped_physical_diagnostic.json
+      - name: Archive only source group aggregates, never original licensed sample rows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1225-first-source-grouped-physical-diagnosis
+          path: runs/bhs_v1225_first_study_grouped_physical_diagnostic.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
