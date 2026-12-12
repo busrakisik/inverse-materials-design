@@ -1,0 +1,102 @@
+name: BHS V12.26 Original Author Material Coupon Unit Verification
+
+on:
+  push:
+    branches: [bhs-v1226-mechanism-predecision-evidence-gates]
+    paths:
+      - 'scripts/bhs_v1226_material_units_crosscheck.py'
+      - '.github/workflows/bhs-v1226-material-unit-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  map-only-source-article-bibliography-without-specimen-redistribution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Pin source-provenance protocol before reading the original articles
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1226_FROZEN_PHYSICAL_MECHANISM_AND_PREDECISION_GATE.md)" = '5817a342034c8e96c2e43e842b520319a0778959'
+          test "$(git rev-parse HEAD:scripts/bhs_v1226_material_units_crosscheck.py)" = '4eba782f86b60e872d42058744052511093f98ae'
+          test "$(git rev-parse HEAD:scripts/bhs_v1226_original_physical_papers_of_interest.py)" = 'b0c6a9f8860207be10f5616d71dc93377ca730a8'
+          test "$(git rev-parse HEAD:scripts/bhs_v1226_original_bibliography_source.py)" = '46e25f964ee9d94d62714836e9aaaa96b77090bc'
+      - name: Test bibliography parser on fabricated source fixture
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1226_original_bibliography_source.py' -v
+          python -m unittest discover -s tests -p 'test_bhs_v1225_b2_within_study_slenderness_overlap.py' -v
+      - name: Re-download exact original Bristol university data and citation workbook
+        run: |
+          mkdir -p source_bytes runs
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 90 --max-filesize 12000000 -o 'source_bytes/All Dataset.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/All%20Dataset.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 90 --max-filesize 12000000 -o 'source_bytes/Local and Local_Global Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Local%20and%20Local_Global%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 90 --max-filesize 12000000 -o 'source_bytes/Distortional Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Distortional%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 90 --max-filesize 12000000 -o 'source_bytes/Global Buckling.csv' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Global%20Buckling.csv'
+          curl -fLSs --retry 2 --connect-timeout 15 --max-time 90 --max-filesize 12000000 -o 'source_bytes/CFS_BCDatabase_V3.xlsx' 'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/CFS_BCDatabase_V3.xlsx'
+          test "$(sha256sum 'source_bytes/All Dataset.csv' | cut -d' ' -f1)" = '083ea0ee6493aadf05aa516b9f1ba5040492054cfd99f1eddcbd4350ee1a62bc'
+          test "$(sha256sum 'source_bytes/Local and Local_Global Buckling.csv' | cut -d' ' -f1)" = 'd7f7b537f85a93b9fbb9337dc1b22c29defe0ab94358ba1e0c57b659ac2114f8'
+          test "$(sha256sum 'source_bytes/Distortional Buckling.csv' | cut -d' ' -f1)" = '7272f7668355417ad7ef9ae79377016cbc29e84504f22106400f779ee7cedf6b'
+          test "$(sha256sum 'source_bytes/Global Buckling.csv' | cut -d' ' -f1)" = 'df1324e4b94d04d09bf4a57b858f7a01da964f61f2f724e3505dc6e4fbfe846f'
+          test "$(sha256sum 'source_bytes/CFS_BCDatabase_V3.xlsx' | cut -d' ' -f1)" = '457650bd4f246b79784598e28cb01dedaf69a742bbc018ceb4456d06a6313f6c'
+      - name: Map only two original source-paper citations, not source records
+        run: |
+          python -m scripts.bhs_v1226_original_physical_papers_of_interest \
+            --source-directory source_bytes \
+            --workbook source_bytes/CFS_BCDatabase_V3.xlsx \
+            --out runs/bhs_v1226_two_original_mechanics_paper_citations.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('runs/bhs_v1226_two_original_mechanics_paper_citations.json').read_text())
+          assert r['original_case_count_revalidated']==1194
+          assert r['original_study_ids_referenced']==50
+          assert r['original_source_papers_in_low_high_same_BC_section_contrast']==2
+          assert len(r['original_source_paper_citations_for_audit'])==2
+          assert r['no_original_specimen_rows_or_physical_values_exported'] is True
+          assert r['no_exact_sample_physical_mode_independently_validated'] is True
+          assert r['no_preselection_CUFSM_computation_proven'] is True
+          print('TWO_AUTHENTIC_PHYSICAL_SOURCE_PAPERS_CITED_FOR_MANUAL_IMAGE_AND_TIMELINE_AUDIT')
+          PY
+          sha256sum runs/bhs_v1226_two_original_mechanics_paper_citations.json
+      - name: Inspect ONLY aggregated original source authors' elastic modulus and yield units
+        run: |
+          python -m scripts.bhs_v1226_material_units_crosscheck \
+            --source-directory source_bytes \
+            --out runs/bhs_v1226_two_author_material_unit_ranges.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('runs/bhs_v1226_two_author_material_unit_ranges.json').read_text())
+          src=r['article_source_index_to_aggregate_compiled_material_fields']
+          assert set(src)=={'29','34'}
+          assert all(v['physical_specimens_in_original_compilation']>0 for v in src.values())
+          assert r['independent_original_coupon_test_reports_inspected'] is False
+          assert r['source_aggregate_values_do_not_prove_preselection_access'] is True
+          assert r['physical_mechanism_validated_for_original_individual_cases'] is False
+          assert r['full_bhs_gp_rf_decision_comparison_allowed'] is False
+          assert r['original_sample_level_data_exported'] is False
+          print('EXACT_AUTHOR_COMPILED_E_FY_UNIT_RANGES',src)
+          print('ORIGINAL_LAB_COUPON_TIMESTAMPS_STILL_NOT_AUTHENTICATED')
+          PY
+          sha256sum runs/bhs_v1226_two_author_material_unit_ranges.json
+      - name: Save bibliographic identifiers only, never university experiment data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1226-source-paper-and-coupon-unit-aggregates-only
+          path: |
+            runs/bhs_v1226_two_original_mechanics_paper_citations.json
+            runs/bhs_v1226_two_author_material_unit_ranges.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
