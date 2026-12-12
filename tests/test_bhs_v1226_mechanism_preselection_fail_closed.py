@@ -76,8 +76,8 @@ class TrueMechanismEvidenceTests(unittest.TestCase):
     def test_manifest_date_values_still_require_external_independent_review(self):
         cert={
            "original_source_uri":"https://doi.org/example",
-           "record_creation_timestamp":"2009-01-01",
-           "original_candidate_selection_timestamp":"2009-03-01",
+           "record_creation_timestamp":"2009-01-01T00:00:00+00:00",
+           "original_candidate_selection_timestamp":"2009-03-01T00:00:00+00:00",
            "source_record_hash":"a"*64,
            "source_specimen_or_material_batch_match":"X",
            "independent_source_timeline_review_uri":"https://example.org/review",
@@ -85,9 +85,25 @@ class TrueMechanismEvidenceTests(unittest.TestCase):
         }
         self.assertEqual(g.source_feature_preselection_gate("BC",cert)["status"],
                          "EXTERNAL_TIMELINE_REVIEW_REQUIRED")
-        cert["record_creation_timestamp"]="2009-03-02"
+        cert["record_creation_timestamp"]="2009-03-02T00:00:00+00:00"
         self.assertEqual(g.source_feature_preselection_gate("BC",cert)["status"],
                          "SOURCE_RECORD_POSTSELECTION")
+
+    def test_unzoned_dates_and_invalid_source_timestamps_are_rejected(self):
+        cert={
+           "original_source_uri":"https://doi.org/example",
+           "record_creation_timestamp":"2009-01-01",
+           "original_candidate_selection_timestamp":"2009-03-01",
+           "source_record_hash":"a"*64,
+           "source_specimen_or_material_batch_match":"X",
+           "independent_source_timeline_review_uri":"https://example.org/review",
+           "chronology_confirmed_by_independent_source":True,
+        }
+        self.assertEqual(g.source_feature_preselection_gate("BC",cert)["why"],
+                         "SOURCE_TIMESTAMPS_LACK_EXPLICIT_TIME_ZONE")
+        cert["record_creation_timestamp"]="fabricated"
+        self.assertEqual(g.source_feature_preselection_gate("BC",cert)["why"],
+                         "ORIGINAL_DATES_NOT_VALID_ISO_TIMESTAMPS")
 
     def test_no_decision_evidence_for_original_papers_even_if_research_exists(self):
         r=g.research_readiness()
