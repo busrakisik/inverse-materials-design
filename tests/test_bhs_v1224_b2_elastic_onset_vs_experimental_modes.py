@@ -44,7 +44,7 @@ class MechanicsOnsetTests(unittest.TestCase):
         fake={
             "S0":("F","50","100","40"),
             "S1":("L","100","50","20"),
-            "S2":("D","70","70","68"),
+            "S2":("D","70","70","69"),
             "S3":("L+F","100","1","1"),
         }
         single=a._evaluate(fake,"single_section")
