@@ -1,0 +1,28 @@
+name: V12.32 Trial Crosswalk Verification
+on:
+  push:
+    branches: [bhs-v1232-physical-origin-crosswalk]
+    paths:
+      - 'scripts/bhs_v1232_trial_crosswalk.py'
+      - 'tests/test_bhs_v1232_trial_crosswalk.py'
+      - '.github/workflows/bhs-v1232-crosswalk.yml'
+permissions:
+  contents: read
+jobs:
+  crosswalk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_bhs_v1232_trial_crosswalk.py' -v
+      - run: python -m scripts.bhs_v1232_trial_crosswalk --out runs/v1232_trial_crosswalk.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v1232-trial-crosswalk
+          path: runs/v1232_trial_crosswalk.json
+          if-no-files-found: error
