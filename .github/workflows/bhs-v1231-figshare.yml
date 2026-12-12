@@ -1,0 +1,27 @@
+name: V12.31 Independent Archive Inventory
+on:
+  push:
+    branches: [bhs-v1231-source-access-recovery]
+    paths:
+      - 'scripts/bhs_v1231_figshare_inventory.py'
+      - '.github/workflows/bhs-v1231-figshare.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m scripts.bhs_v1231_figshare_inventory --out runs/v1231_figshare_inventory.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v1231-figshare-inventory
+          path: runs/v1231_figshare_inventory.json
+          if-no-files-found: error

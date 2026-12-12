@@ -1,0 +1,104 @@
+"""Version-pinned inventory of a separate cyclic-bending source."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+import zipfile
+import io
+
+URI = "https://api.figshare.com/v2/articles/24560773/versions/1"
+DOI = "10.6084/m9.figshare.24560773.v1"
+MAX_FILE = 32 * 1024 * 1024
+MAX_TOTAL = 64 * 1024 * 1024
+
+
+def read_bounded(url, limit):
+    if urlparse(url).scheme != "https":
+        raise ValueError("HTTPS required")
+    with urlopen(Request(url, headers={"User-Agent": "BHS research source audit"}), timeout=30) as response:
+        if urlparse(response.geturl()).scheme != "https":
+            raise ValueError("HTTPS redirect required")
+        content = response.read(limit+1)
+    if len(content) > limit:
+        raise ValueError("Transfer limit exceeded")
+    return content
+
+
+def inventory(obj):
+    if obj.get("id") != 24560773 or obj.get("version") != 1 or obj.get("doi") != DOI:
+        raise ValueError("Source version mismatch")
+    license_info = obj.get("license") or {}
+    if license_info.get("value") != "CC BY 4.0":
+        raise ValueError("Source licence mismatch")
+    files = obj.get("files")
+    if not isinstance(files, list) or not files:
+        raise ValueError("Empty source inventory")
+    records = []
+    ids = set()
+    for f in files:
+        key = f.get("id")
+        size = f.get("size")
+        if type(key) is not int or key in ids or type(size) is not int or size < 1:
+            raise ValueError("Invalid file identity")
+        ids.add(key)
+        md5 = f.get("computed_md5")
+        if not isinstance(md5,str) or len(md5) != 32 or any(c not in "0123456789abcdef" for c in md5.lower()):
+            raise ValueError("Publisher checksum missing")
+        records.append({"id":key,"name":f["name"],"size":size,"publisher_md5":md5.lower()})
+    return sorted(records,key=lambda x:(x["size"],x["id"]))
+
+
+def acquire(records):
+    remaining = MAX_TOTAL
+    out = []
+    for record in records:
+        entry = dict(record)
+        if record["size"] > min(MAX_FILE,remaining):
+            entry["status"] = "DEFERRED_TRANSFER_LIMIT"
+        else:
+            remaining -= record["size"]
+            try:
+                raw = read_bounded("https://api.figshare.com/v2/file/download/"+str(record["id"]), record["size"])
+                if len(raw) != record["size"] or hashlib.md5(raw).hexdigest() != record["publisher_md5"]:
+                    raise ValueError("Publisher checksum or size mismatch")
+                entry.update(status="PUBLISHER_CHECKSUM_MATCHED",sha256=hashlib.sha256(raw).hexdigest())
+                if zipfile.is_zipfile(io.BytesIO(raw)):
+                    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                        members=archive.infolist()
+                        entry["archive_member_count"]=len(members)
+                        suffixes={}
+                        for member in members:
+                            if not member.is_dir():
+                                suffix=Path(member.filename).suffix.lower() or "(none)"
+                                suffixes[suffix]=suffixes.get(suffix,0)+1
+                        entry["archive_extension_counts"]=suffixes
+            except Exception as exc:
+                entry.update(status="TRANSFER_OR_STRUCTURE_UNVERIFIED",error_class=type(exc).__name__)
+        out.append(entry)
+    return out
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--out",type=Path,required=True)
+    args=parser.parse_args()
+    report={"doi":DOI,"source_family":"CYCLIC_BENDING_CIRCULAR_HOLLOW_SECTIONS",
+            "status":"SOURCE_INVENTORY_UNVERIFIED","files":[],
+            "physical_measurements_inspected":False,"physical_calibration_allowed":False}
+    try:
+        records=inventory(json.loads(read_bounded(URI,2*1024*1024)))
+        report["status"]="VERSIONED_INVENTORY_VERIFIED"
+        report["files"]=acquire(records)
+    except Exception as exc:
+        report["error_class"]=type(exc).__name__
+    args.out.parent.mkdir(parents=True,exist_ok=True)
+    args.out.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+    print(json.dumps(report,indent=2,sort_keys=True))
+    if report["status"]!="VERSIONED_INVENTORY_VERIFIED":
+        raise SystemExit(1)
+
+
+if __name__=="__main__":
+    main()
