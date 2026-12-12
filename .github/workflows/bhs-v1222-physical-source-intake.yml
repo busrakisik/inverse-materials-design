@@ -1,0 +1,97 @@
+name: BHS V12.22 External Physical Curve Source and Rival Signature Audit
+
+on:
+  push:
+    branches: [bhs-v1222-physical-mechanism-source-audit]
+    paths:
+      - 'research/BHS_V1222_PHYSICAL_RIVALS_SOURCE_PROTOCOL.md'
+      - 'scripts/bhs_v1222_physical_curve_source_gate.py'
+      - 'tests/test_bhs_v1222_physical_curve_source_gate.py'
+      - '.github/workflows/bhs-v1222-physical-source-intake.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  physical-processed-source-observability-not-mechanism-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: bhs
+      - uses: actions/checkout@v4
+        with:
+          repository: samsilverman/nonlinear-deformation-design
+          ref: d7096226e06b64233f5586bfff5d40627c296a81
+          path: external_gcs
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify frozen pre-numeric protocol and inherited adverse evidence
+        working-directory: bhs
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1222_PHYSICAL_RIVALS_SOURCE_PROTOCOL.md)" = '1c7e888a07251843ba030ef004b7bbad20d080b3'
+          test "$(git rev-parse HEAD:scripts/bhs_v1222_physical_curve_source_gate.py)" = '5c6cb846ad44db264d2fd40b0d45d8a825d4a08e'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1222_physical_curve_source_gate.py)" = 'f67f66e0f359d1b923375fe3e207c9e605872c3a'
+          test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
+          test "$(git rev-parse HEAD:research/BHS_V1221_INDEPENDENT_NUMERIC_REPLAY_AUDIT.md)" = '0c98a7074f4d020dbbcc31bdbe813d05a86f140c'
+      - name: Verify independent author source SHA and actual instrument-derived processed file identities
+        working-directory: external_gcs
+        run: |
+          test "$(git rev-parse HEAD)" = 'd7096226e06b64233f5586bfff5d40627c296a81'
+          test "$(git rev-parse HEAD:data/parameters.csv)" = '74f19a976f99082a4bd74e507dc15435d64cce3e'
+          test "$(git rev-parse HEAD:data/displacements.csv)" = '38b8a669eef41ed7133e84ccb850df279485c071'
+          test "$(git rev-parse HEAD:data/forces.csv)" = '21620031891edeeafd9530cbb6479f7e15500e9f'
+          test "$(git hash-object data/parameters.csv)" = '74f19a976f99082a4bd74e507dc15435d64cce3e'
+          test "$(git hash-object data/displacements.csv)" = '38b8a669eef41ed7133e84ccb850df279485c071'
+          test "$(git hash-object data/forces.csv)" = '21620031891edeeafd9530cbb6479f7e15500e9f'
+          echo 'Original author Git blob IDs match all three physical processed data files.'
+      - name: First run frozen synthetic safety contracts before external outcomes
+        working-directory: bhs
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1222_physical_curve_source_gate.py' -v
+      - name: First actual authored processed-curve observability audit - no model fit
+        working-directory: bhs
+        run: |
+          mkdir -p runs
+          python -m scripts.bhs_v1222_physical_curve_source_gate \
+            --parameters ../external_gcs/data/parameters.csv \
+            --displacements ../external_gcs/data/displacements.csv \
+            --forces ../external_gcs/data/forces.csv \
+            --out runs/bhs_v1222_first_external_physical_curve_source_audit.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('runs/bhs_v1222_first_external_physical_curve_source_audit.json').read_text())
+          assert r['source_git_commit']=='d7096226e06b64233f5586bfff5d40627c296a81'
+          assert r['independently_checked_three_table_join_count']==12705
+          assert r['all_original_records_accounted_for'] is True
+          assert r['id_sets_identical_after_independent_join'] is True
+          assert sum(r['signature_count_summary'].values())==12705
+          assert r['physical_mechanisms_discriminated'] is False
+          assert r['new_bhs_gp_rf_policy_comparison_allowed'] is False
+          assert r['scored_validation_allowed'] is False
+          assert r['claim_of_superiority'] is False
+          assert r['experiment_level_results_redistributed'] is False
+          print('Verified actual processed curves and descriptive signatures; no physical mode assignment.')
+          PY
+          sha256sum runs/bhs_v1222_first_external_physical_curve_source_audit.json
+      - name: Retain aggregation only, never upload third-party force/geometry source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1222-first-external-processed-curves-descriptive-audit
+          path: bhs/runs/bhs_v1222_first_external_physical_curve_source_audit.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
