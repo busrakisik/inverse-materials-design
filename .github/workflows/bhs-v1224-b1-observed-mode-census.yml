@@ -74,7 +74,7 @@ jobs:
           assert sum(r['separate_technical_Failure_Mode_S_raw_codes'].values())==1194
           assert sum(r['separate_technical_Failure_Mode_b_raw_codes'].values())==1194
           assert r['mixed_original_modes_retained_not_forced_into_pure_classes'] is True
-          assert r['source_manual_warns_DSM_predicted_reassignment_of_interactions'] is True
+          assert r['manual_notes_DSM_predicted_reassignment_of_interactions'] is True
           assert r['subgroup_files_used_as_raw_failure_mode_truth'] is False
           assert r['independently_revalidated_modes_from_source_photographs'] is False
           assert r['mode_causal_predictions_fitted_or_evaluated'] is False
