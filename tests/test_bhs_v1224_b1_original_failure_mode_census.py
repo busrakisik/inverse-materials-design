@@ -103,16 +103,19 @@ class PhysicalOriginalModeTests(unittest.TestCase):
             self.assertTrue(r["no_per_specimen_mode_records_exported"])
             self.assertFalse(r["source_original_rows_redistributed"])
 
-    def test_sample_count_cannot_be_replaced_with_filename_counts(self):
+    def test_subset_reassigned_label_cannot_override_original_experimental_mode(self):
         with tempfile.TemporaryDirectory() as folder:
             files=make_fabricated_files(folder)
+            original=self.run_fixture(files)
             rows=list(csv.reader(files[b0.FILENAMES[1]].open()))
             rows[1][1]="F"
             with files[b0.FILENAMES[1]].open("w",newline="") as f:
                 csv.writer(f).writerows(rows)
-            with self.assertRaises(b0.SourceFormatError):
-                self.run_fixture(files) # Source subset ID remains but checksum is matched;
-                                        # force integrity must be based on original data IDs.
+            after=self.run_fixture(files)
+            self.assertEqual(after["original_experimental_Failure_Mode_raw_codes"],
+                             original["original_experimental_Failure_Mode_raw_codes"])
+            self.assertEqual(after["source_file_subgroup_vs_original_reported_Failure_Mode"],
+                             original["source_file_subgroup_vs_original_reported_Failure_Mode"])
 
     def test_unrecognized_original_modes_are_not_mapped_posthoc(self):
         self.assertEqual(b1._mode_value("mode not in manual"),"mode not in manual")
