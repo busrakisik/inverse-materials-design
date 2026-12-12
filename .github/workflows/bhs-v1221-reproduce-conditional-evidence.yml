@@ -50,6 +50,8 @@ jobs:
           import json
           from pathlib import Path
           p=Path('runs/bhs_v1221_tie_corrected_identical_replay.json')
+          print('Replay candidate actual length',len(p.read_bytes()),flush=True)
+          print('Replay candidate SHA256',hashlib.sha256(p.read_bytes()).hexdigest(),flush=True)
           assert len(p.read_bytes())==54505
           assert hashlib.sha256(p.read_bytes()).hexdigest()=='20914694b69e53e099fa3109fad84a84c10837e3befe2b21baefa83b782e7930'
           r=json.loads(p.read_text())
