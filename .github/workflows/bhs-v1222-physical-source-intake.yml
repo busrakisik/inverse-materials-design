@@ -41,7 +41,7 @@ jobs:
         working-directory: bhs
         run: |
           test "$(git rev-parse HEAD:research/BHS_V1222_PHYSICAL_RIVALS_SOURCE_PROTOCOL.md)" = '1c7e888a07251843ba030ef004b7bbad20d080b3'
-          test "$(git rev-parse HEAD:scripts/bhs_v1222_physical_curve_source_gate.py)" = '5c6cb846ad44db264d2fd40b0d45d8a825d4a08e'
+          test "$(git rev-parse HEAD:scripts/bhs_v1222_physical_curve_source_gate.py)" = 'a2b9504ba99218886a8c01eb5c25f3349d524588'
           test "$(git rev-parse HEAD:tests/test_bhs_v1222_physical_curve_source_gate.py)" = 'f67f66e0f359d1b923375fe3e207c9e605872c3a'
           test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
           test "$(git rev-parse HEAD:research/BHS_V1221_INDEPENDENT_NUMERIC_REPLAY_AUDIT.md)" = '0c98a7074f4d020dbbcc31bdbe813d05a86f140c'
