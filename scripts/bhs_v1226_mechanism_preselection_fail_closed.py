@@ -117,7 +117,7 @@ def research_readiness(original_sources:dict|None=None)->dict:
         evidence=original_sources.get(source_id,{})
         mechanism=original_specimen_mechanism_gate(evidence.get("mechanism"))
         features={}
-        for f in ("Test_Label","BC","E(Mpa)","Fy (Mpa)","Pcre (kN)",
+        for f in ("Test_Label","BC","E(Mpa)","Fy(Mpa)","Pcre (kN)",
                   "P(crl,crd)_s","P(crl,crd)_b","Ptest(kN)","Failure Mode",
                   "Failure Mode_S","CFM"):
             features[f]=source_feature_preselection_gate(
