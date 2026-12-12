@@ -19,10 +19,10 @@ OUTCOME_ONLY={
 AUTHORED_POSTCOMPUTED={
     "Pcre (kN)", "P(crl,crd)_s", "P(crl,crd)_b",
 }
-COUPON_DEPENDENT={"E(Mpa)", "Fy (Mpa)"}
+COUPON_DEPENDENT={"E(Mpa)", "Fy(Mpa)"}
 DESIGN_POTENTIALLY_PRETEST={
     "Test_Label", "Section_Types", "Sections_Category",
-    "L(mm)", "t(mm)", "h(mm)", "b(mm)", "BC", "FS(mm)",
+    "L(mm)", "t(mm)", "h(mm)", "b(mm)", "BC", "FS (mm)",
 }
 
 class PhysicalAuditContractError(ValueError):
