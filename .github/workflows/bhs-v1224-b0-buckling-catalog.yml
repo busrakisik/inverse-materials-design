@@ -56,6 +56,31 @@ jobs:
             --output 'source_bytes/Global Buckling.csv' \
             'https://data.bris.ac.uk/datasets/2lplkqbj91rhq2fc3h85xv1cqy/Global%20Buckling.csv'
           echo 'UNIVERSITY_ORIGINAL_TABLE_BYTES_DOWNLOADED; NO LABEL_CLASSIFICATION_PERFORMED'
+      - name: Print metadata-only structural diagnostics on original CSV headers
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import csv
+          from collections import Counter
+          from scripts.bhs_v1224_b0_bristol_source_headers import FILENAMES
+          for name in FILENAMES:
+              path=Path('source_bytes')/name
+              with path.open('rb') as f:
+                  first=f.read(128)
+              try:
+                  with path.open('r',encoding='utf-8-sig',newline='') as f:
+                      cols=next(csv.reader(f),[])
+                  duplicates=[x for x,n in Counter(cols).items() if n>1]
+                  print('ORIGINAL_SCHEMA_INSPECTION',name,
+                        'SIZE',path.stat().st_size,'N_COLUMNS',len(cols),
+                        'FIRST_HEADER_FIELDS',cols[:14],
+                        'LAST_HEADER_FIELDS',cols[-8:],
+                        'DUPLICATE_HEADER_NAMES',duplicates[:12],
+                        'EMPTY_HEADER_NAMES',sum(not x.strip() for x in cols),
+                        flush=True)
+              except UnicodeError:
+                  print('ORIGINAL_SCHEMA_INSPECTION_FAILED_ENCODING',name,flush=True)
+          PY
       - name: Verify actual headers, row counts and immutable source checksums only
         run: |
           python -m scripts.bhs_v1224_b0_bristol_source_headers \
