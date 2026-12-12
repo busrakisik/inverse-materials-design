@@ -1,0 +1,88 @@
+name: BHS V12.22 Independently Replay Original Physical Curve Aggregate
+
+on:
+  push:
+    branches: [bhs-v1222-real-curve-evidence-archive]
+    paths:
+      - 'research/BHS_V1222_FIRST_REAL_PHYSICAL_CURVES_AUDIT.md'
+      - '.github/workflows/bhs-v1222-reproduce-physical-curve-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-source-and-aggregate-reproduction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: .
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: bhs
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: samsilverman/nonlinear-deformation-design
+          ref: d7096226e06b64233f5586bfff5d40627c296a81
+          path: external_gcs
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify original protocol, first result and unchanged negative predecessor
+        working-directory: bhs
+        run: |
+          test "$(git rev-parse HEAD:research/BHS_V1222_PHYSICAL_RIVALS_SOURCE_PROTOCOL.md)" = '1c7e888a07251843ba030ef004b7bbad20d080b3'
+          test "$(git rev-parse HEAD:research/BHS_V1222_FIRST_REAL_PHYSICAL_CURVES_AUDIT.md)" = '3110c32a08e879ac7322dfed0252aca872dad3bf'
+          test "$(git rev-parse HEAD:scripts/bhs_v1222_physical_curve_source_gate.py)" = 'a2b9504ba99218886a8c01eb5c25f3349d524588'
+          test "$(git rev-parse HEAD:tests/test_bhs_v1222_physical_curve_source_gate.py)" = 'f67f66e0f359d1b923375fe3e207c9e605872c3a'
+          test "$(git rev-parse HEAD:research/BHS_REPLICATE_POOL_V11_RESULTS.md)" = '400ac9271dbf24f229a8b50823af773d1c0b6ea5'
+      - name: Independently check physical-data commit and three Git blobs
+        working-directory: external_gcs
+        run: |
+          test "$(git rev-parse HEAD)" = 'd7096226e06b64233f5586bfff5d40627c296a81'
+          test "$(git hash-object data/parameters.csv)" = '74f19a976f99082a4bd74e507dc15435d64cce3e'
+          test "$(git hash-object data/displacements.csv)" = '38b8a669eef41ed7133e84ccb850df279485c071'
+          test "$(git hash-object data/forces.csv)" = '21620031891edeeafd9530cbb6479f7e15500e9f'
+      - name: Reverify 23 physical source and interpretation gates
+        working-directory: bhs
+        run: |
+          python -m unittest discover -s tests -p 'test_bhs_v1222_physical_curve_source_gate.py' -v
+      - name: Recompute exact original source-only 12705-sample aggregate JSON
+        working-directory: bhs
+        run: |
+          mkdir -p runs
+          python -m scripts.bhs_v1222_physical_curve_source_gate \
+             --parameters ../external_gcs/data/parameters.csv \
+             --displacements ../external_gcs/data/displacements.csv \
+             --forces ../external_gcs/data/forces.csv \
+             --out runs/bhs_v1222_exact_first_external_replay.json
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          p=Path('runs/bhs_v1222_exact_first_external_replay.json')
+          assert len(p.read_bytes())==2206
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='1bd402fd437acd96b426c10dc00f693a0cbb8c03b30a770e7b9e7739b7e91eb2'
+          r=json.loads(p.read_text())
+          assert r['independently_checked_three_table_join_count']==12705
+          assert r['signature_count_summary']=={'BOTH':3,'INELIGIBLE':0,'LOCAL_ONLY':5,'NEITHER':12448,'SUSTAINED_ONLY':249}
+          assert r['materials_detected_count']==6
+          assert r['id_sets_identical_after_independent_join'] is True
+          assert r['physical_mechanisms_discriminated'] is False
+          assert r['new_bhs_gp_rf_policy_comparison_allowed'] is False
+          assert r['scored_validation_allowed'] is False
+          print('Exact original authored processed force-curve aggregate reproduced.')
+          PY
+      - name: Preserve only aggregate JSON and no protected third-party rows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhs-v1222-independent-original-experiment-aggregate
+          path: bhs/runs/bhs_v1222_exact_first_external_replay.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
