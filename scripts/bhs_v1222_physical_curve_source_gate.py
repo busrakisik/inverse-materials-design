@@ -67,7 +67,7 @@ def _numeric(s: str, field: str, *, strictly_positive: bool = False) -> float:
 
 def _rows(path: Path, expected_header: tuple[str, ...], kind: str) -> dict:
     """Fail closed on source schema, IDs, extra/missing columns or duplicates."""
-    if type(path) is not Path or not path.is_file():
+    if not isinstance(path, Path) or not path.is_file():
         raise PhysicalEvidenceContractError("SOURCE_FILE_NOT_PRESENT_" + kind)
     if path.stat().st_size > 35_000_000:
         raise PhysicalEvidenceContractError("SOURCE_FILE_SIZE_OUTSIDE_AUDIT_LIMIT")
