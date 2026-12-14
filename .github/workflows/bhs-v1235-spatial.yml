@@ -1,0 +1,29 @@
+name: V12.35 Bilateral Spatial Audit
+on:
+  push:
+    branches: [bhs-v1235-spatial-evidence]
+    paths:
+      - 'scripts/bhs_v1235_spatial.py'
+      - 'tests/test_bhs_v1235_spatial.py'
+      - '.github/workflows/bhs-v1235-spatial.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4 scipy==1.13.1
+      - run: python -m unittest discover -s tests -p 'test_bhs_v1235_spatial.py' -v
+      - run: python -m scripts.bhs_v1235_spatial --out runs/v1235_spatial.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v1235-spatial
+          path: runs/v1235_spatial.json
+          if-no-files-found: error
