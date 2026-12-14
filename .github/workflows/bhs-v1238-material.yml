@@ -1,0 +1,32 @@
+name: V12.38 Constitutive Law Challenge
+on:
+  push:
+    branches: [bhs-v1238-material-law-benchmark]
+    paths:
+      - 'scripts/bhs_v1238_material.py'
+      - 'tests/test_bhs_v1238_material.py'
+      - '.github/workflows/bhs-v1238-material.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4 scipy==1.13.1 numba==0.60.0
+      - run: python -m unittest discover -s tests -p 'test_bhs_v1238_material.py' -v
+      - run: python -m scripts.bhs_v1238_material --out runs/v1238_material.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v1238-material
+          path: runs/v1238_material.json
+          if-no-files-found: error
