@@ -13,7 +13,7 @@ WINDOWS=(100.,150.,200.)
 TIME_TOL=1.
 FORCE_TOL=100.
 MOMENT_TOL=100000.
-CENTER_TOL=1.
+WINDOW_START=80.
 
 def parse(z,key):
     with z.open(SERIES+key+".dic") as f:
@@ -31,25 +31,26 @@ def parse(z,key):
     if not np.isfinite(x[0]).all() or not np.isfinite(y[0]).all():
         raise ValueError("Missing initial coordinates")
     dx=x[0]-x[0,0]
-    if np.ptp(dx)<200 or np.ptp(y[0])>0.2*np.ptp(dx) or abs(x[0,0])>10:
+    if np.ptp(dx)<200 or np.ptp(y[0])>0.2*np.ptp(dx) or not 49.5<=x[0,0]<=80:
         raise ValueError("Coordinate mapping not supported by initial geometry")
     direction=np.sign(dx[-1])
     if direction==0 or np.any(np.diff(direction*dx)<-1e-6):
         raise ValueError("Initial axial coordinate order ambiguous")
-    return a[:,:3],direction*(x-x[:,:1]),y,{"axial_initial_span_mm":float(np.ptp(dx)),"transverse_initial_span_mm":float(np.ptp(y[0])),"initial_axis_direction":int(direction),"initial_points":n}
+    return a[:,:3],direction*x,y,{"axial_initial_span_mm":float(np.ptp(dx)),"transverse_initial_span_mm":float(np.ptp(y[0])),"initial_axis_direction":int(direction),"initial_points":n}
 
-def curvature(x,y,window):
-    # centered transverse shape; current axial coordinate, free slope,
+def curvature(x,y,window,start=WINDOW_START):
+    # common absolute spatial interval; free intercept and slope,
     # quadratic coefficient scaled for numerical stability.
-    if not np.isfinite(x[0]) or not np.isfinite(y[0]): return None
+    if not np.isfinite(x[0]): return None
     if not np.isfinite(x).all() or np.any(np.diff(x)<-1e-6): return None
-    if x[-1]<window: return None
-    valid=(x>=0)&(x<=window)&np.isfinite(y)
-    if valid.sum()<8 or np.max(x[valid])<.9*window: return None
-    q=x[valid]/window
-    design=np.c_[q*q,q]
+    end=start+window
+    if x[0]>start or x[-1]<end: return None
+    valid=(x>=start)&(x<=end)&np.isfinite(y)
+    if valid.sum()<8 or np.ptp(x[valid])<.9*window: return None
+    q=(x[valid]-start)/window
+    design=np.c_[q*q,q,np.ones_like(q)]
     if np.linalg.cond(design)>100: return None
-    coef=np.linalg.lstsq(design,y[valid]-y[0],rcond=None)[0]
+    coef=np.linalg.lstsq(design,y[valid],rcond=None)[0]
     return float(2*coef[0]/window**2)
 
 def paired_indices(a,b):
@@ -82,7 +83,7 @@ def audit(z,t):
     rejects={"global_mismatch":0,"event_boundary":0}
     global_ok=0
     for i,j in candidates:
-        if abs(a[i,1]-b[j,1])>FORCE_TOL or abs(a[i,2]-b[j,2])>MOMENT_TOL or not np.isfinite([y[i,0],v[j,0]]).all() or abs(y[i,0]-v[j,0])>CENTER_TOL:
+        if abs(a[i,1]-b[j,1])>FORCE_TOL or abs(a[i,2]-b[j,2])>MOMENT_TOL:
             rejects["global_mismatch"]+=1;continue
         global_ok+=1
         # Exclude the source-marked row itself and discordant stages.
