@@ -1,0 +1,21 @@
+name: V12.38 Material Schema Intake
+on:
+  push:
+    branches: [bhs-v1238-material-law-benchmark]
+    paths:
+      - 'scripts/bhs_v1238_material_schema.py'
+      - '.github/workflows/bhs-v1238-material-schema.yml'
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m scripts.bhs_v1238_material_schema
